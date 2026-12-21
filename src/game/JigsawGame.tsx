@@ -22,8 +22,6 @@ import {
   DEFAULT_DIFFICULTY,
   DEFAULT_PIECE_COUNT,
   FREE_HINTS,
-  G2,
-  GAME_ACCENT,
   HINT_PACK_PRICE,
   HINT_PACK_SIZE,
   MOBILE_BREAKPOINT,
@@ -38,6 +36,7 @@ import {
   wagerTickIntervalMs,
   wagerUrgency,
 } from './constants';
+import { readInk, type Ink } from '../cut/cut';
 import { FuseGauge } from '../components/FuseGauge';
 import { RotateIcon } from '../components/ui/icons';
 import { generateGeometry } from './geometry';
@@ -182,6 +181,10 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
   private lastDownId: string | null = null;
   private lastDownTime = 0;
   private wonHandled = false;
+  /** Canvas colours, resolved from the stylesheet's tokens on first paint. */
+  private ink?: Ink;
+  /** The results were closed, so the strip below offers the way on. */
+  private resultsClosed = false;
   private zCounter = 0;
 
   // DOM refs
@@ -263,6 +266,8 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
 
   componentDidMount() {
     sound.setMuted(this.state.soundMuted);
+    // StrictMode unmounts and remounts once, which stops the observer
+    if (this.hostEl) this.resizeObs?.observe(this.hostEl);
 
     let saved: SavedProgress | null = null;
     try {
@@ -458,6 +463,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     }
     this.pathCache = {};
     this.wonHandled = false;
+    this.resultsClosed = false;
     this.computeDerivedDims(saved.rows, saved.cols);
     this.setState({
       layout: layoutFor(saved.layoutKind),
@@ -641,6 +647,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     }
 
     const s = this.state;
+    const onDark = !!BG_PRESETS.find((b) => b.hex === s.bgColor)?.dark;
     const solved = s.pieces.filter((p) => p.solved);
     const dragging = s.draggingGroupId
       ? s.pieces.filter((p) => !p.solved && p.groupId === s.draggingGroupId)
@@ -651,30 +658,48 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     for (const p of [...solved, ...rest, ...dragging]) {
       const isDragging =
         s.draggingGroupId != null && p.groupId === s.draggingGroupId && !p.solved;
-      const isClustered = !isDragging && this.groupSize(p.groupId) > 1;
       const lift = isDragging ? -6 : 0;
       const path = this.getPath2D(p);
       ctx.save();
-      if (p.solved || isClustered) ctx.filter = 'none';
-      else if (isDragging)
-        ctx.filter = 'drop-shadow(0 18px 20px rgba(0,0,0,0.55))';
-      else ctx.filter = 'drop-shadow(0 3px 4px rgba(0,0,0,0.3))';
+      const ink = (this.ink ??= readInk());
       ctx.translate(p.curLeft, p.curTop + lift);
       const cx = p.boxW / 2;
       const cy = p.boxH / 2;
       const liftScale = isDragging ? 1.09 : 1;
-      ctx.translate(cx, cy);
-      ctx.rotate((p.rotation * Math.PI) / 180);
-      ctx.scale(BLEED * liftScale, BLEED * liftScale);
-      ctx.translate(-cx, -cy);
-            // Faux-thickness edge: stroke the piece's own path BEFORE clipping.
+      const seat = (dx: number, dy: number) => {
+        ctx.translate(cx + dx, cy + dy);
+        ctx.rotate((p.rotation * Math.PI) / 180);
+        ctx.scale(BLEED * liftScale, BLEED * liftScale);
+        ctx.translate(-cx, -cy);
+      };
+      // Loose card has a shadow and a visible edge: flat copies of the outline,
+      // which is far cheaper per frame than a canvas filter.
+      if (!p.solved) {
+        ctx.save();
+        seat(isDragging ? 9 : 3, isDragging ? 20 : 7);
+        ctx.globalAlpha = 0.7;
+        ctx.fillStyle = ink.shade;
+        ctx.fill(path);
+        ctx.restore();
+        ctx.save();
+        seat(0.6, 3);
+        ctx.fillStyle = ink.core;
+        ctx.fill(path);
+        ctx.restore();
+      }
+      seat(0, 0);
+      // Faux-thickness edge: stroke the piece's own path BEFORE clipping.
       // The stroke is centered on the path, so once the video content is
       // drawn (clipped to the inner half), only the outer half remains
       // visible — reading as a cardboard rim, not a shadow. Native canvas
       // stroke, so this costs nothing like the CSS filter version did.
       ctx.lineJoin = 'round';
-      ctx.strokeStyle = isDragging ? '#b8a98c' : '#cfc3a8';
-      ctx.lineWidth = isDragging ? 4 : 2;
+      // The same rim lights up on the piece you picked or were hinted at.
+      const ringed =
+        !p.solved &&
+        (p.id === s.selectedId || p.id === s.hintPieceId || p.groupId === s.pulseGroupId);
+      ctx.strokeStyle = ringed ? (onDark ? ink.ringOnDark : ink.ring) : ink.core;
+      ctx.lineWidth = ringed ? 8 : isDragging ? 4 : 2;
       ctx.stroke(path);
       ctx.clip(path);
       if (videoReady && this.videoEl) {
@@ -732,6 +757,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
   private newGame = (rows: number, cols: number, difficulty: Difficulty) => {
     this.pathCache = {};
     this.wonHandled = false;
+    this.resultsClosed = false;
     clearTimeout(this.statsTO);
     clearTimeout(this.introFallbackTO);
     clearTimeout(this.introPulseTO);
@@ -1124,6 +1150,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
         this.state.solvedCount === this.state.pieces.length;
       if (wasFullySolved) {
         this.wonHandled = false;
+        this.resultsClosed = false;
         clearTimeout(this.statsTO);
       }
       this.setState((s) => ({
@@ -1214,7 +1241,10 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     this.setState({ settingsOpen: false });
     this.props.onShowWelcome?.();
   };
-  private dismissStatsCard = () => this.setState({ showStatsCard: false });
+  private dismissStatsCard = () => {
+    this.resultsClosed = true;
+    this.setState({ showStatsCard: false });
+  };
   private exitToPicker = () => {
     // save first: the picker reads the save as it renders, before this
     // component's unmount runs
@@ -1303,9 +1333,9 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     const isWon = s.pieces.length > 0 && s.solvedCount === s.pieces.length;
 
     const helpText = {
-      easy: 'Drag pieces into place — no rotation needed. Double-click (or double-tap) a placed piece to pull it back apart.',
+      easy: 'Drag pieces into place. No rotation needed. Double-click (or double-tap) a placed piece to pull it back apart.',
       moderate:
-        'Tap a piece to select it, then hit Rotate (or the button on the piece) to turn it 90° at a time. Double-click a placed piece to pull it back apart.',
+        'Tap a piece to select it, then hit Rotate (or the button on the piece) to turn it a quarter turn at a time. Double-click a placed piece to pull it back apart.',
       hard: 'Tap a piece, then drag the round handle above it to spin it freely into place. Double-click a placed piece to pull it back apart.',
     }[s.difficulty];
     const tip =
@@ -1323,7 +1353,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
       s.contentType === 'video'
         ? labelForSrc('video', s.videoSrc)
         : labelForSrc('static', s.imageSrc);
-    const metaLabel = `${DIFFICULTY_NAME[s.difficulty]} · ${s.rows * s.cols}`;
+    const metaLabel = `${DIFFICULTY_NAME[s.difficulty]}, ${s.rows * s.cols} pieces`;
 
     const pieceViews = this.buildPieceViews();
     const handle = this.buildRotateHandle();
@@ -1338,31 +1368,18 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
 
     return (
       <div
-        className="game-root"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          background: G2.bgPage,
-          fontFamily: G2.fontBody,
-          color: G2.textBody,
-          overflow: 'hidden',
-        }}
+        className={`game-root${s.isPhone ? ' is-phone' : ''}${isWon ? ' is-won' : ''}${activePreset.dark ? ' on-dark' : ''}`}
+        style={{ background: pageBg }}
       >
-        <span
-          onClick={this.props.onDevReset}
-          title="Dev: reset welcome flow"
-          style={{
-            position: 'fixed',
-            left: 8,
-            bottom: 8,
-            width: 16,
-            height: 16,
-            borderRadius: '50%',
-            background: 'rgba(255,255,255,.06)',
-            cursor: 'pointer',
-            zIndex: 5000,
-          }}
-        />
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            className="dev-reset"
+            onClick={this.props.onDevReset}
+            aria-label="Developer: reset welcome flow"
+            title="Dev: reset welcome flow"
+          />
+        )}
 
         <GameBar
           title={title}
@@ -1380,37 +1397,9 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
           onOpenSettings={this.openSettings}
         />
 
-        <div
-          style={{
-            flex: '1 1 0',
-            minHeight: 0,
-            display: 'flex',
-            padding: s.isPhone ? '10px 12px 0' : '16px 24px 0',
-          }}
-        >
-          <div
-            ref={this.setStageHostRef}
-            style={{
-              flex: '1 1 0',
-              minWidth: 0,
-              minHeight: 0,
-              display: 'flex',
-              alignItems: s.isPhone ? 'flex-start' : 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              style={{
-                position: 'relative',
-                width: L.w * s.stageScale,
-                height: L.h * s.stageScale,
-                background: pageBg,
-                borderRadius: s.isPhone ? 10 : 14,
-                overflow: 'hidden',
-                flexShrink: 0,
-                boxShadow: `0 0 0 1px ${G2.borderSubtle}`,
-              }}
-            >
+        <div className="table">
+          <div ref={this.setStageHostRef} className="table__host">
+            <div className="stage" style={{ width: L.w * s.stageScale, height: L.h * s.stageScale }}>
               <div
                 ref={this.setStageRef}
                 data-testid="stage"
@@ -1428,30 +1417,20 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                 {L.tray && (
                   <div
                     aria-hidden
-                    style={{
-                      position: 'absolute',
-                      left: L.tray.x,
-                      top: L.tray.y - 18,
-                      width: L.tray.w,
-                      height: L.tray.h + 18,
-                      background: 'rgba(5,5,6,0.38)',
-                      borderTop: '2px dashed rgba(255,255,255,0.12)',
-                      pointerEvents: 'none',
-                    }}
+                    className="tray"
+                    style={{ left: L.tray.x, top: L.tray.y - 18, width: L.tray.w, height: L.tray.h + 18 }}
                   />
                 )}
 
                 {/* board outline */}
                 <div
+                  className="board"
                   style={{
-                    position: 'absolute',
                     left: L.boardX,
                     top: L.boardY,
                     width: BOARD_W,
                     height: BOARD_H,
-                    border: `${L.kind === 'phone' ? 2 : 1}px ${activePreset.outlineStyle ?? 'dashed'} ${activePreset.outline}`,
-                    borderRadius: 4,
-                    pointerEvents: 'none',
+                    border: `2px ${activePreset.outlineStyle ?? 'dashed'} ${activePreset.outline}`,
                   }}
                 />
 
@@ -1484,6 +1463,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                 {s.showGhost && isVideoMode && (
                   <video
                     ref={this.setGhostVideoRef}
+                    poster={videoBySrc(s.videoSrc)?.poster}
                     muted
                     loop
                     playsInline
@@ -1503,19 +1483,15 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                 )}
 
                 {hintRect && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: hintRect.left,
-                      top: hintRect.top,
-                      width: hintRect.w,
-                      height: hintRect.h,
-                      border: `2px solid ${GAME_ACCENT}`,
-                      borderRadius: 8,
-                      boxShadow: '0 0 22px rgba(139,92,246,.65)',
-                      pointerEvents: 'none',
-                    }}
-                  />
+                  <svg
+                    aria-hidden="true"
+                    className="target"
+                    style={{ left: hintRect.left, top: hintRect.top }}
+                    width={hintRect.w}
+                    height={hintRect.h}
+                  >
+                    <path d={hintRect.d} />
+                  </svg>
                 )}
 
                 {isImageMode &&
@@ -1526,8 +1502,13 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                     // cheap to paint (a drop-shadow outline caused click lag
                     // at higher piece counts).
                     const rimPx = pv.lifted ? 2 : 1;
-                    const rimColor = pv.lifted ? '#b8a98c' : '#cfc3a8';
                     const rimScale = 1 + (rimPx * 2) / Math.max(pv.w, pv.h, 1);
+                    // Card edge and shadow always fall down-right on the table,
+                    // so undo the piece's own turn. Flat copies, no filter: the
+                    // old drop-shadow was clipped away by the outline anyway.
+                    const a = (-pv.rotation * Math.PI) / 180;
+                    const fall = (x: number, y: number) =>
+                      `translate(${x * Math.cos(a) - y * Math.sin(a)}px, ${x * Math.sin(a) + y * Math.cos(a)}px)`;
                     return (
                       <div
                         key={pv.id}
@@ -1540,21 +1521,37 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                           transform: pv.transform,
                           zIndex: pv.z,
                           transition: pv.transition,
+                          // only the visible shape catches the pointer, never
+                          // the empty corners of its box
+                          pointerEvents: 'none',
                         }}
                       >
+                        {!pv.seated && (
+                          <div
+                            aria-hidden
+                            className="piece__shadow"
+                            style={{
+                              transform: pv.lifted ? fall(9, 20) : fall(3, 7),
+                              clipPath: `path('${pv.clip}')`,
+                              WebkitClipPath: `path('${pv.clip}')`,
+                            }}
+                          />
+                        )}
                         <div
                           aria-hidden
+                          className="piece__rim"
                           style={{
-                            position: 'absolute',
-                            inset: 0,
-                            transform: `scale(${rimScale})`,
+                            transform: pv.seated ? `scale(${rimScale})` : `${fall(0.6, 3)} scale(${rimScale})`,
                             clipPath: `path('${pv.clip}')`,
                             WebkitClipPath: `path('${pv.clip}')`,
-                            background: rimColor,
-                            transition: 'transform .12s ease-out',
-                            pointerEvents: 'none',
                           }}
                         />
+                        {/* the highlight on a piece you picked or were hinted at */}
+                        {pv.ringed && (
+                          <svg aria-hidden="true" className="piece__ring" width={pv.w} height={pv.h}>
+                            <path d={pv.clip} />
+                          </svg>
+                        )}
                         <div
                           data-piece-id={pv.id}
                           onPointerDown={pv.onDown}
@@ -1570,23 +1567,14 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                             backgroundSize: `${BOARD_W}px ${BOARD_H}px`,
                             backgroundPosition: `${pv.bgX}px ${pv.bgY}px`,
                             cursor: pv.cursor,
-                            boxShadow: pv.shadow,
-                            filter: pv.filter,
+                            pointerEvents: 'auto',
                             touchAction: 'none',
                           }}
                         />
                         <div
                           aria-hidden
-                          style={{
-                            position: 'absolute',
-                            inset: 0,
-                            clipPath: `path('${pv.clip}')`,
-                            WebkitClipPath: `path('${pv.clip}')`,
-                            background:
-                              'linear-gradient(135deg, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 35%, rgba(0,0,0,0) 65%, rgba(0,0,0,.35) 100%)',
-                            mixBlendMode: 'overlay',
-                            pointerEvents: 'none',
-                          }}
+                          className="piece__sheen"
+                          style={{ clipPath: `path('${pv.clip}')`, WebkitClipPath: `path('${pv.clip}')` }}
                         />
                       </div>
                     );
@@ -1596,6 +1584,8 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                   <>
                     <video
                       ref={this.setVideoRef}
+                      poster={videoBySrc(s.videoSrc)?.poster}
+                      aria-hidden="true"
                       muted
                       loop
                       playsInline
@@ -1609,6 +1599,8 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                       }}
                     />
                     <canvas
+                      role="img"
+                      aria-label={`${title}: ${s.solvedCount} of ${s.pieces.length} pieces placed`}
                       ref={this.setCanvasRef}
                       width={L.w}
                       height={L.h}
@@ -1630,57 +1622,30 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
                 )}
 
                 {s.introPulse && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: L.boardX,
-                      top: L.boardY,
-                      width: BOARD_W,
-                      height: BOARD_H,
-                      borderRadius: 4,
-                      boxShadow:
-                        '0 0 0 2px rgba(139,92,246,.45), 0 0 46px rgba(139,92,246,.4)',
-                      pointerEvents: 'none',
-                      zIndex: 50,
-                      opacity: 0,
-                      animation: 'introNudgeGlow 1.8s ease-in-out infinite',
-                    }}
-                  />
+                  <div className="nudge" style={{ left: L.boardX, top: L.boardY, width: BOARD_W, height: BOARD_H }} />
                 )}
 
                 {handle && (
-                  <div
+                  <button
+                    type="button"
+                    className={`handle${handle.isDrag ? ' is-drag' : ''}`}
                     data-testid="rotate-handle"
-                    onClick={handle.isButton ? handle.onClick : undefined}
+                    aria-label={handle.isDrag ? 'Drag to spin this piece' : 'Turn this piece a quarter'}
+                    onClick={handle.isButton ? handle.onClick : (e) => e.stopPropagation()}
                     onPointerDown={handle.isDrag ? handle.onDown : undefined}
                     onPointerMove={handle.isDrag ? handle.onMove : undefined}
                     onPointerUp={handle.isDrag ? handle.onUp : undefined}
-                    style={{
-                      position: 'absolute',
-                      left: handle.left,
-                      top: handle.top,
-                      width: handle.size,
-                      height: handle.size,
-                      borderRadius: '50%',
-                      background: '#7C3AED',
-                      color: '#fff',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: handle.isDrag ? 'grab' : 'pointer',
-                      boxShadow: '0 6px 16px rgba(0,0,0,.5)',
-                      zIndex: 900,
-                      touchAction: 'none',
-                    }}
+                    style={{ left: handle.left, top: handle.top, width: handle.size, height: handle.size }}
                   >
-                    <RotateIcon size={handle.size * 0.47} />
-                  </div>
+                    <RotateIcon size={handle.size * 0.5} />
+                  </button>
                 )}
 
                 {isWon && (
                   <WinReveal
                     isImageMode={isImageMode}
                     imageSrc={s.imageSrc}
+                    poster={videoBySrc(s.videoSrc)?.poster}
                     boardX={L.boardX}
                     boardY={L.boardY}
                     setRevealVideoRef={this.setRevealVideoRef}
@@ -1689,21 +1654,22 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
               </div>
             </div>
           </div>
-        </div>
 
-        <div
-          aria-live="polite"
-          style={{
-            minHeight: tip ? 20 : 0,
-            paddingTop: tip ? 10 : 0,
-            textAlign: 'center',
-            fontSize: 12.5,
-            color: s.introPhase === 'hold' ? '#C4B5FD' : G2.textTertiary,
-            fontWeight: s.introPhase === 'hold' ? 600 : 400,
-            flexShrink: 0,
-          }}
-        >
-          {tip}
+          {isWon && s.showStatsCard && (
+            <WinCard
+              title={title}
+              metaLabel={metaLabel}
+              timeLabel={this.formatTime(s.elapsedSec)}
+              bestTimes={bestTimes}
+              currentTime={s.elapsedSec}
+              wagerResultNet={s.wagerResultNet}
+              wagerBalance={s.wagerBalance}
+              upNext={this.buildUpNext()}
+              isPhone={s.isPhone}
+              onAllPuzzles={this.exitToPicker}
+              onDismiss={this.dismissStatsCard}
+            />
+          )}
         </div>
 
         <Dock
@@ -1719,6 +1685,11 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
           onToggleSound={this.toggleSound}
           isPhone={s.isPhone}
           onOpenSettings={this.openSettings}
+          tip={tip}
+          solved={isWon}
+          quiet={isWon && !this.resultsClosed}
+          onAllPuzzles={this.exitToPicker}
+          onNext={isWon ? this.buildUpNext()[0]?.onPick : undefined}
         />
 
         {s.settingsOpen && (
@@ -1740,22 +1711,6 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
             onClose={this.closeSettings}
           />
         )}
-
-        {isWon && s.showStatsCard && (
-          <WinCard
-            title={title}
-            metaLabel={metaLabel}
-            timeLabel={this.formatTime(s.elapsedSec)}
-            bestTimes={bestTimes}
-            currentTime={s.elapsedSec}
-            wagerResultNet={s.wagerResultNet}
-            wagerBalance={s.wagerBalance}
-            upNext={this.buildUpNext()}
-            isPhone={s.isPhone}
-            onAllPuzzles={this.exitToPicker}
-            onDismiss={this.dismissStatsCard}
-          />
-        )}
       </div>
     );
   }
@@ -1767,7 +1722,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     if (s.hintPieceId == null) return null;
     const p = s.pieces.find((pp) => pp.id === s.hintPieceId);
     if (!p) return null;
-    return { left: p.homeLeft, top: p.homeTop, w: p.boxW, h: p.boxH };
+    return { left: p.homeLeft, top: p.homeTop, w: p.boxW, h: p.boxH, d: p.pathD };
   }
 
   private buildRotateHandle() {
@@ -1839,8 +1794,9 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
           transform: `rotate(0deg) scale(${BLEED})`,
           cursor: 'default',
           z: 1,
-          shadow: 'none',
-          filter: 'none',
+          ringed: false,
+          rotation: 0,
+          seated: true,
           transition: 'none',
           lifted: false,
           onDown: NOOP,
@@ -1862,8 +1818,9 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
           transform: `rotate(${p.rotation}deg) scale(${BLEED})`,
           cursor: 'default',
           z: 300,
-          shadow: 'none',
-          filter: 'drop-shadow(0 9px 14px rgba(0,0,0,.5))',
+          ringed: false,
+          rotation: p.rotation,
+          seated: false,
           transition: 'none',
           lifted: false,
           onDown: NOOP,
@@ -1880,24 +1837,14 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
         p.groupId === s.pulseGroupId &&
         !p.solved;
       const isHinted = !isDragging && s.hintPieceId === p.id && !p.solved;
-      const isClustered = !isDragging && this.groupSize(p.groupId) > 1;
       const scale = isDragging ? 1.09 : isPulsing ? 1.07 : isHinted ? 1.05 : 1;
       const lift = isDragging ? -6 : 0;
-      let shadow = 'none';
-      if (isPulsing) shadow = '0 0 0 3px rgba(139,92,246,.9)';
-      else if (isHinted)
-        shadow = '0 0 0 3px rgba(139,92,246,.95), 0 0 26px rgba(139,92,246,.75)';
-      let filter = 'none';
-      if (!p.solved) {
-        if (isDragging) filter = 'drop-shadow(0 18px 20px rgba(0,0,0,.55))';
-        else if (!isClustered) filter = 'drop-shadow(0 3px 4px rgba(0,0,0,.3))';
-      }
       let transition = 'none';
       if (isDragging)
         transition = 'left .07s ease-out, top .07s ease-out, transform .12s ease-out';
       else if (p.solved || isPulsing || isHinted)
         transition =
-          'left .2s cubic-bezier(.22,1,.36,1), top .2s cubic-bezier(.22,1,.36,1), transform .22s cubic-bezier(.34,1.56,.64,1), filter .2s ease';
+          'left .2s cubic-bezier(.22,1,.36,1), top .2s cubic-bezier(.22,1,.36,1), transform .22s cubic-bezier(.34,1.56,.64,1)';
       return {
         id: p.id,
         left: p.curLeft,
@@ -1918,8 +1865,9 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
               : p.id === s.selectedId
                 ? 600
                 : 200 + (idleRanks.get(p.zOrder) ?? 0),
-        shadow,
-        filter,
+        ringed: !p.solved && (isPulsing || isHinted || p.id === s.selectedId),
+        rotation: p.rotation,
+        seated: p.solved,
         transition,
         lifted: isDragging,
         onDown: (e) => this.onPieceDown(p.id, e),
@@ -1945,8 +1893,11 @@ interface PieceView {
   transform: string;
   cursor: string;
   z: number;
-  shadow: string;
-  filter: string;
+  /** Picked or hinted: the rim turns blue. */
+  ringed: boolean;
+  rotation: number;
+  /** Lying in the picture rather than loose on the table. */
+  seated: boolean;
   transition: string;
     /** true while the piece is picked up (drag start fires on pointerdown, so
    * this is also "selected") — widens the faux-thickness edge underneath it. */

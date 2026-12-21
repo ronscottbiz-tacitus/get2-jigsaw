@@ -35,13 +35,10 @@ export function joinWaitlist(): void {
   }
 }
 
-export const PREMIUM_PERKS = [
-  'Full curated library — every image, every clip',
-  'Upload your own photos and videos',
-] as const;
+export const PREMIUM_PERKS = ['It will cut your own photos and videos into puzzles'] as const;
 
 export const FREE_PERKS = [
   'Classic and Live modes',
-  'A curated selection from every category',
+  'Every picture and every clip',
   'All three difficulty tiers',
 ] as const;

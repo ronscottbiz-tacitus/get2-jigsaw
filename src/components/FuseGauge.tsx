@@ -48,90 +48,31 @@ export function FuseGauge({
   const color = wagerColorFor(urgency);
   const burnedOut = progress >= 1;
   const tip = pointOnPerimeter(PERIMETER * (1 - progress));
-  const glowBlur = 2 + urgency * 6;
-  const strokeWidth = 3 + urgency * 2;
+  const strokeWidth = 5 + urgency * 2;
+  const wick = { x: 0, y: 0, width: BOARD_W, height: BOARD_H, rx: 4, fill: 'none' } as const;
 
   return (
     <svg
+      className="fuse"
       width={BOARD_W}
       height={BOARD_H}
       viewBox={`0 0 ${BOARD_W} ${BOARD_H}`}
-      style={{
-        position: 'absolute',
-        left: boardX,
-        top: boardY,
-        pointerEvents: 'none',
-        overflow: 'visible',
-      }}
+      style={{ left: boardX, top: boardY }}
+      aria-hidden="true"
     >
-      <defs>
-        <filter id="fuse-glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation={glowBlur} result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-
-      {/* unburnt wick trail, always full perimeter */}
-      <rect
-        x={0.5}
-        y={0.5}
-        width={BOARD_W - 1}
-        height={BOARD_H - 1}
-        rx={4}
-        fill="none"
-        stroke="rgba(255,255,255,0.08)"
-        strokeWidth={2}
-      />
-
-      {!burnedOut && (
+      {burnedOut ? (
+        <rect {...wick} className="fuse__ash" strokeWidth={5} />
+      ) : (
         <>
           <rect
-            x={0.5}
-            y={0.5}
-            width={BOARD_W - 1}
-            height={BOARD_H - 1}
-            rx={4}
-            fill="none"
+            {...wick}
             stroke={color}
             strokeWidth={strokeWidth}
-            strokeLinecap="round"
             strokeDasharray={PERIMETER}
             strokeDashoffset={PERIMETER * progress}
-            filter="url(#fuse-glow)"
-            style={{
-              transition: 'stroke-dashoffset 200ms linear, stroke 200ms linear',
-            }}
           />
-          <circle
-            cx={tip.x}
-            cy={tip.y}
-            r={4 + urgency * 3}
-            fill={color}
-            filter="url(#fuse-glow)"
-            style={{ transition: 'cx 200ms linear, cy 200ms linear, fill 200ms linear' }}
-          >
-            <animate attributeName="opacity" values="1;0.5;1" dur="0.35s" repeatCount="indefinite" />
-          </circle>
+          <circle cx={tip.x} cy={tip.y} r={7 + urgency * 3} fill={color} className="fuse__ember" />
         </>
-      )}
-
-      {burnedOut && (
-        <rect
-          x={0.5}
-          y={0.5}
-          width={BOARD_W - 1}
-          height={BOARD_H - 1}
-          rx={4}
-          fill="none"
-          stroke={color}
-          strokeWidth={3}
-          filter="url(#fuse-glow)"
-        >
-          <animate attributeName="opacity" values="0.85;0.2;0.85" dur="1.1s" repeatCount="indefinite" />
-        </rect>
       )}
     </svg>
   );

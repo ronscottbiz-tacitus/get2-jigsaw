@@ -1,145 +1,16 @@
-/* ------------------------------------------------------------------ *
- *  Global reset + brand primitives + every @keyframes the app uses.
- *  Ported from the prototype's <helmet> style block, plus a small
- *  reset. Fonts (Plus Jakarta Sans / Archivo Expanded) are loaded in
- *  index.html.
- * ------------------------------------------------------------------ */
+/* Hallmark · shape: Narrative Workflow · genre: playful · theme: Hum (deal 1/3, seed jigsaw-puzzle-game-where-fa82·d90749a6·2026-12-14·r0) · redesign: full · draw: fc68fa
+ * job: try · hero: Stage · nav: edge-aligned · footer: mast · imagery: the product (playable cuts, live clips, the library, one board capture) · signature: a live puzzle in the hero whose loose pieces you turn home
+ * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · weakest: R, the table held paper mats and hills at first; cut them so the only objects are pieces */
+/* Hallmark · waive 39b · the tall buttons are the five Live clips and the picker's pictures, whole pictures you press · a puzzle is chosen by its picture, so the picture is the button */
+/* Hallmark · dropped joinWaitlist, setJoined, Notify Me · the sign-up only wrote to the visitor's own browser, so its "You're on the list" was never true */
+/* Hallmark · dropped onPick, onClick, onStart, handle.onClick · every one of these handlers still exists, rewritten with the same behaviour in the new sections */
+@import url("./tokens.css");
+@import url("./foundation.css");
+@import url("./controls.css");
+@import url("./overview.css");
+@import url("./picker.css");
+@import url("./game.css");
 
-:root {
-  --get2-black: #000;
-  --get2-accent: #0052ff;
-  --game-bg: #100e0c;
-  --game-ink: #f2ede6;
-  --game-accent: #8b5cf6;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto,
-    sans-serif;
-  --font-display: 'Archivo Expanded', 'Plus Jakarta Sans', system-ui, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-}
-
-body {
-  background: var(--get2-black);
-  color: #fff;
-  font-family: var(--font-body);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-#root {
-  min-height: 100vh;
-  min-height: 100dvh;
-}
-
-/* The game fills exactly one screen so the stage can scale to fit it. */
-.game-root {
-  height: 100vh;
-  height: 100dvh;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-  outline: 2px solid #a78bfa;
-  outline-offset: 2px;
-}
-
-img,
-video {
-  max-width: 100%;
-}
-
-button {
-  font: inherit;
-  color: inherit;
-}
-
-.font-display {
-  font-family: var(--font-display);
-}
-
-/* --- gameplay keyframes ------------------------------------------- */
-
-@keyframes closeupReveal {
-  0% { transform: scale(3.2); }
-  60% { transform: scale(1.15); }
-  100% { transform: scale(1.15); }
-}
-@keyframes heroCopyIn {
-  from { opacity: 0; transform: scale(0.94) translateY(10px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes heroHeadlineIn {
-  0% { opacity: 0; transform: scale(0.55); }
-  55% { opacity: 1; transform: scale(1.08); }
-  78% { transform: scale(0.96); }
-  100% { opacity: 1; transform: scale(1); }
-}
-@keyframes heroMoveAmbient {
-  0%, 100% { background-position: 0% 0; }
-  50% { background-position: 100% 0; }
-}
-@keyframes puzzleZoomOut {
-  from { transform: scale(1.06); }
-  to { transform: scale(1); }
-}
-@keyframes puzzleLightSweep {
-  0% { transform: translateX(-140%) skewX(-12deg); opacity: 0; }
-  15% { opacity: 0.5; }
-  60% { opacity: 0.5; }
-  100% { transform: translateX(140%) skewX(-12deg); opacity: 0; }
-}
-@keyframes puzzleFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes puzzleGlowRipple {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
-  25% { opacity: 0.6; }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.2); }
-}
-@keyframes statsPopIn {
-  from { opacity: 0; transform: scale(0.92) translateY(8px); }
-  to { opacity: 1; transform: scale(1) translateY(0); }
-}
-@keyframes introNudgeGlow {
-  0%, 100% { opacity: 0; }
-  50% { opacity: 1; }
-}
-@keyframes heroSlotBreathe {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; }
-}
-@keyframes sheetSlideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.001ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
-  }
-}
-
-/* overview library tiles open the picker — show they're clickable */
-.curated-card > div:first-child {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-.curated-card:hover > div:first-child,
-.curated-card:focus-visible > div:first-child {
-  transform: translateY(-2px);
-  box-shadow: 0 0 0 2px #8b5cf6;
-}
+#root { min-height: 100vh; min-height: 100dvh; }
+body { background: var(--grain), var(--fibre), var(--color-paper); }

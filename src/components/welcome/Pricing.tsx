@@ -1,154 +1,38 @@
 /**
- * Section 4 — "Play free. Unlock more." Two cards. Premium is waitlist-only:
- * "Notify Me" records the signup device-locally, no purchase flow.
- * Ported from the prototype's pricing section.
+ * The close: what it costs, one look at the real board, and the way in.
+ * Premium is named as coming, with no sign-up, until there is somewhere for a
+ * sign-up to go (see `joinWaitlist` in src/content/tiers.ts: it only ever
+ * wrote to the visitor's own browser).
  */
-import { useState } from 'react';
-import { FREE_PERKS, PREMIUM_PERKS, isOnWaitlist, joinWaitlist } from '../../content/tiers';
+import { FREE_PERKS, PREMIUM_PERKS } from '../../content/tiers';
 
-const cardBase: React.CSSProperties = {
-  flex: 1,
-  minWidth: 280,
-  maxWidth: 340,
-  borderRadius: 14,
-  padding: '32px 28px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 18,
-};
-
-export function Pricing() {
-  const [joined, setJoined] = useState(isOnWaitlist());
+export function Pricing({ onStart }: { onStart: () => void }) {
   return (
-    <section
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '72px max(24px, env(safe-area-inset-right, 0px)) 120px max(24px, env(safe-area-inset-left, 0px))',
-        gap: 48,
-      }}
-    >
-      <div
-        className="font-display"
-        style={{
-          fontWeight: 700,
-          fontSize: 'clamp(26px,3.6vw,40px)',
-          textAlign: 'center',
-        }}
-      >
-        Play free. Unlock more.
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          gap: 24,
-          flexWrap: 'wrap',
-          justifyContent: 'center',
-          maxWidth: 760,
-          width: '100%',
-        }}
-      >
-        <div style={{ ...cardBase, border: '1px solid rgba(255,255,255,.12)' }}>
-          <div
-            className="font-display"
-            style={{
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '.14em',
-              color: 'rgba(255,255,255,.55)',
-            }}
-          >
-            FREE
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-              fontSize: 14,
-              color: 'rgba(255,255,255,.85)',
-            }}
-          >
+    <section className="close" aria-labelledby="close-title">
+      <div className="container close__grid">
+        <div className="close__text">
+          <h2 id="close-title">Play free.</h2>
+          <ul className="close__list">
             {FREE_PERKS.map((p) => (
-              <div key={p}>{p}</div>
+              <li key={p}>{p}</li>
             ))}
-          </div>
-          <div style={{ flex: 1 }} />
-          <div
-            className="font-display"
-            style={{ fontWeight: 700, fontSize: 20, color: '#fff' }}
-          >
-            Free
-          </div>
-        </div>
-
-        <div
-          style={{
-            ...cardBase,
-            border: '1px solid rgba(0,82,255,.5)',
-            boxShadow: '0 0 32px rgba(0,82,255,.18)',
-          }}
-        >
-          <div
-            className="font-display"
-            style={{
-              fontWeight: 700,
-              fontSize: 12,
-              letterSpacing: '.14em',
-              color: '#0052FF',
-            }}
-          >
-            PREMIUM
-          </div>
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 12,
-              fontSize: 14,
-              color: 'rgba(255,255,255,.85)',
-            }}
-          >
-            {PREMIUM_PERKS.map((p) => (
-              <div key={p}>{p}</div>
-            ))}
-          </div>
-          <div style={{ flex: 1 }} />
-          <div
-            className="font-display"
-            style={{ fontWeight: 700, fontSize: 20, color: '#fff' }}
-          >
-            Coming soon
-          </div>
-          <button
-            type="button"
-            disabled={joined}
-            onClick={() => {
-              joinWaitlist();
-              setJoined(true);
-            }}
-            style={{
-              display: 'inline-block',
-              textAlign: 'center',
-              background: 'rgba(0,82,255,.08)',
-              backdropFilter: 'blur(6px)',
-              color: '#fff',
-              fontSize: 12,
-              fontWeight: 600,
-              letterSpacing: '.12em',
-              textTransform: 'uppercase',
-              padding: '12px 0',
-              borderRadius: 100,
-              border: '1px solid #0052FF',
-              cursor: joined ? 'default' : 'pointer',
-              opacity: joined ? 0.65 : 1,
-            }}
-          >
-            {joined ? "You're on the list" : 'Notify Me'}
+          </ul>
+          <button type="button" className="btn btn--primary" onClick={onStart}>
+            Start playing
           </button>
+          <p className="close__later">
+            Premium is coming later. {PREMIUM_PERKS[0]}.
+          </p>
         </div>
+        <figure className="close__board">
+          <img
+            src="/uploads/screens/board.jpg"
+            width={1600}
+            height={1000}
+            loading="lazy"
+            alt="The game board with a Live jellyfish puzzle partly solved, loose pieces lying around it"
+          />
+        </figure>
       </div>
     </section>
   );

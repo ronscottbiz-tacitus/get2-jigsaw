@@ -1,18 +1,17 @@
 /**
- * First-launch / "overview" experience, shown on genuine first visit (tracked in
- * localStorage) and reachable again from the in-app "Overview" link. Four
- * stacked full-height sections; a fixed Get2 logo (top-left) and a persistent
- * Start Playing pill (top-right) sit above everything. "Start Playing" anywhere
- * dismisses this and drops into the puzzle picker; tapping any library tile
- * opens the picker with that puzzle selected.
- * Ported from the prototype's `showWelcome` block.
+ * The overview: what Get2Puzzle is, shown by letting you play with it. Seen on
+ * a first visit (tracked in localStorage) and from "About" afterwards. "Start
+ * playing" goes to the picker; choosing a clip or a picture opens the picker
+ * with that puzzle selected.
  */
-import { ACCENT } from '../../game/constants';
+import { MotionProvider } from '../../cut/motion';
+import { Torn } from '../ui/Torn';
+import { CuratedGrid } from './CuratedGrid';
 import { Hero } from './Hero';
 import { LiveRow } from './LiveRow';
-import { RotationDemo } from './RotationDemo';
-import { CuratedGrid } from './CuratedGrid';
 import { Pricing } from './Pricing';
+import { RotationDemo } from './RotationDemo';
+import { Wager } from './Wager';
 
 interface Props {
   onStart: () => void;
@@ -22,76 +21,40 @@ interface Props {
 
 export function Welcome({ onStart, onPick }: Props) {
   return (
-    <div
-      style={{
-        background: '#000',
-        color: '#fff',
-        fontFamily: "'Plus Jakarta Sans', sans-serif",
-        overflowX: 'hidden',
-      }}
-    >
-      <a
-        href="https://get2.one"
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          position: 'fixed',
-          top: 'max(24px, env(safe-area-inset-top, 0px))',
-          left: 'max(24px, env(safe-area-inset-left, 0px))',
-          zIndex: 80,
-          display: 'block',
-          animation: 'heroCopyIn .6s cubic-bezier(.22,1,.36,1)',
-        }}
-      >
-        <img
-          src="/uploads/get2-logo.png"
-          alt="Get2"
-          style={{
-            height: 'clamp(36px, 11vw, 52px)',
-            width: 'auto',
-            display: 'block',
-            opacity: 0.92,
-          }}
-        />
-      </a>
-
-      <div
-        style={{
-          position: 'fixed',
-          top: 'max(20px, env(safe-area-inset-top, 0px))',
-          right: 'max(20px, env(safe-area-inset-right, 0px))',
-          zIndex: 80,
-          animation: 'heroCopyIn .6s cubic-bezier(.22,1,.36,1)',
-        }}
-      >
-        <button
-          type="button"
-          onClick={onStart}
-          style={{
-            display: 'inline-block',
-            background: 'rgba(0,82,255,.08)',
-            backdropFilter: 'blur(6px)',
-            color: '#fff',
-            fontSize: 'clamp(9px, 2.6vw, 12px)',
-            fontWeight: 600,
-            letterSpacing: '.12em',
-            textTransform: 'uppercase',
-            padding: 'clamp(8px, 2.2vw, 12px) clamp(14px, 5vw, 26px)',
-            borderRadius: 100,
-            border: `1px solid ${ACCENT}`,
-            cursor: 'pointer',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Start Playing
-        </button>
+    <MotionProvider>
+      <div className="overview">
+        <a className="skip" href="#main">
+          Skip to content
+        </a>
+        <header className="topbar">
+          <Torn seed={11} sides="bottom" depth={10} className="" />
+          <div className="container">
+            <a href="https://get2.one" target="_blank" rel="noopener noreferrer" aria-label="Get2, the studio behind this puzzle">
+              <span className="mark" />
+            </a>
+            <button type="button" className="btn" onClick={onStart}>
+              Start playing
+            </button>
+          </div>
+        </header>
+        <main id="main">
+          <Hero onStart={onStart} />
+          <RotationDemo />
+          <LiveRow onPick={(src) => onPick('video', src)} />
+          <CuratedGrid onPick={onPick} />
+          <Wager />
+          <Pricing onStart={onStart} />
+        </main>
+        <footer className="foot">
+          <Torn seed={71} sides="top" depth={18} className="torn__face--kraft" />
+          <div className="container foot__row">
+            <p className="foot__name">Get2Puzzle</p>
+            <a href="https://get2.one" target="_blank" rel="noopener noreferrer">
+              Made by Get2
+            </a>
+          </div>
+        </footer>
       </div>
-
-      <Hero onStart={onStart} />
-      <LiveRow onPick={(src) => onPick('video', src)} />
-      <RotationDemo />
-      <CuratedGrid onStart={onStart} onPick={onPick} />
-      <Pricing />
-    </div>
+    </MotionProvider>
   );
 }

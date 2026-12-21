@@ -26,7 +26,7 @@ export function WagerGauge({ pot, lost }: Props) {
           ${clamped.toFixed(2)}
         </span>
         {lost && (
-          <span style={{ fontSize: 11, fontWeight: 600, color: '#e5484d' }}>
+          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-coral-ink)' }}>
             wager lost
           </span>
         )}
@@ -36,7 +36,7 @@ export function WagerGauge({ pot, lost }: Props) {
           position: 'relative',
           width: 130,
           height: 10,
-          background: '#232220',
+          background: 'var(--color-well)',
           borderRadius: 5,
           overflow: 'hidden',
         }}
