@@ -21,7 +21,7 @@
 .meter > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--color-mint-deep); transform-origin: left; transition: transform var(--dur-short) var(--ease-out); }
 .meter--pot { flex: none; width: 64px; height: 8px; background: var(--color-card); }
 .meter--pot > span { background: var(--color-ink); }
-.pot { display: flex; align-items: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-input); background: var(--color-accent); color: var(--color-accent-ink); white-space: nowrap; }
+.pot { display: flex; align-items: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-sm); border-radius: var(--radius-input); background: var(--color-ember); color: var(--color-ember-ink); white-space: nowrap; }
 .pot strong { font-size: var(--text-lg); font-weight: 600; font-variant-numeric: tabular-nums; }
 .pot.is-lost { background: var(--color-paper-3); color: var(--color-coral-ink); }
 
@@ -41,7 +41,7 @@
 .piece__rim { background: var(--color-core); transition: transform var(--dur-micro) var(--ease-out); }
 .piece__ring { position: absolute; inset: 0; overflow: visible; fill: none; stroke: var(--ring); stroke-width: 10; stroke-linejoin: round; pointer-events: none; }
 .piece__sheen { background: linear-gradient(135deg, var(--color-cut-light), transparent 35%, transparent 65%, var(--color-well-shade)); mix-blend-mode: overlay; }
-.handle { position: absolute; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent-2); color: var(--color-on-blue); cursor: pointer; touch-action: none; box-shadow: 0 3px 0 0 var(--color-blue-deep), 0 8px 12px var(--color-shade); }
+.handle { position: absolute; z-index: 900; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 50%; background: var(--color-accent); color: var(--color-on-blue); cursor: pointer; touch-action: none; box-shadow: 0 3px 0 0 var(--color-blue-deep), 0 8px 12px var(--color-shade); }
 .handle:hover { background: var(--color-blue-deep); }
 .on-dark .handle { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: 0 3px 0 0 var(--color-accent-deep), 0 8px 12px var(--color-shade); }
 .on-dark .board { background: var(--color-cut-light); }
@@ -68,7 +68,7 @@
 .reveal > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: center / cover no-repeat; }
 @keyframes heal { from { opacity: 0; } to { opacity: 1; } }
 .chads { position: absolute; z-index: 1400; pointer-events: none; }
-.chads span { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); background: var(--color-accent); border-radius: 30%; animation: chad 1.2s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
+.chads span { position: absolute; width: var(--size); height: var(--size); margin: calc(var(--size) / -2); background: var(--color-ember); border-radius: 30%; animation: chad 1.2s cubic-bezier(0.16, 0.8, 0.3, 1) both; }
 .chads span:nth-child(3n) { background: var(--color-accent-2); border-radius: 50%; }
 .chads span:nth-child(3n + 1) { background: var(--color-accent-3); }
 .chads span:nth-child(4n) { background: var(--color-mint); }
@@ -82,7 +82,7 @@
 .results__head p { margin-top: var(--space-xs); color: var(--color-ink-2); }
 .results__head .results__badge { color: var(--color-accent-2); font-weight: 600; }
 .results h3 { margin-bottom: var(--space-xs); font-size: var(--text-md); letter-spacing: 0; }
-.results__wager { padding: var(--space-md); border-radius: var(--radius-stock); background: var(--color-accent); color: var(--color-accent-ink); }
+.results__wager { padding: var(--space-md); border-radius: var(--radius-stock); background: var(--color-ember); color: var(--color-ember-ink); }
 .results__wager strong { display: block; font: 600 var(--text-display-s)/1 var(--font-display); letter-spacing: var(--tracking-display); font-variant-numeric: tabular-nums; }
 .results__wager.is-lost { background: var(--color-paper-3); }
 .results__wager.is-lost strong { color: var(--color-coral-ink); }

@@ -84,16 +84,16 @@
 .library__run button:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-input); }
 
 /* the wager, on the pear sheet */
-.wager { position: relative; isolation: isolate; padding-block: calc(var(--section-gap-s) + var(--space-sm)); color: var(--color-accent-ink); }
+.wager { position: relative; isolation: isolate; padding-block: calc(var(--section-gap-s) + var(--space-sm)); color: var(--color-ember-ink); }
 .wager__grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-2xl); align-items: center; }
 .wager__text { display: grid; gap: var(--space-lg); justify-items: start; }
 .wager__text .lead { max-width: 34ch; }
-.wager .pill { background: var(--color-card); }
-.wager .pill[aria-pressed="true"] { background: var(--color-ink); }
+.wager .pill { background: var(--color-ember-deep); color: var(--color-ember-ink); box-shadow: none; }
+.wager .pill[aria-pressed="true"] { background: var(--color-ember-ink); color: var(--color-ember); }
 .wager__pot { display: grid; gap: var(--space-md); }
 .wager__figure { display: block; font: 600 clamp(5rem, 13vw, 12rem)/0.9 var(--font-display); letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 .wager__said { font-size: var(--text-title); font-weight: 600; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.wager .slider { --slider-track: linear-gradient(90deg, var(--color-ink) var(--burnt), var(--color-card) var(--burnt)); }
+.wager .slider { --slider-track: linear-gradient(90deg, var(--color-ember-ink) var(--burnt), var(--color-ember-deep) var(--burnt)); }
 .wager__marks { display: flex; justify-content: space-between; margin: 0; font-size: var(--text-md); }
 .wager__marks div { min-width: 0; }
 .wager__marks div:nth-child(2) { text-align: center; }

@@ -63,6 +63,6 @@
 .torn__fringe { background: var(--color-fringe); }
 .torn__face { background: var(--grain), var(--fibre), var(--color-card); }
 .torn__face--night { background: var(--fibre), var(--color-night); }
-.torn__face--pear { background: var(--grain), var(--fibre), var(--color-accent); }
+.torn__face--pear { background: var(--grain), var(--fibre), var(--color-ember); }
 .torn__face--kraft { background: var(--grain), var(--fibre), var(--color-paper-3); }
 .topbar .torn { filter: drop-shadow(0 1px 1px var(--color-well-shade)); }
