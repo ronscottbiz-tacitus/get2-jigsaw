@@ -1,22 +1,19 @@
-/* Card stock: every control is a piece of cut board with a thickness you can press. */
+/* Flat Get2 controls: solid fills, no raised edge (matches get2studio.com). */
 .btn {
-  --edge: 5px;
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs);
-  min-height: 48px; padding: 0 var(--space-lg); border: 0; border-radius: var(--radius-stock);
-  background: var(--grain), var(--color-card); color: var(--color-ink);
+  min-height: 48px; padding: 0 var(--space-lg); border: 0; border-radius: var(--radius-btn);
+  background: var(--color-card); color: var(--color-ink);
   font: 600 var(--text-md)/1 var(--font-body); white-space: nowrap; text-decoration: none; cursor: pointer;
-  box-shadow: inset 0 0 0 1px var(--color-rule), 0 var(--edge) 0 0 var(--color-edge);
-  transition: translate var(--dur-micro) var(--ease-snap), box-shadow var(--dur-micro) var(--ease-snap);
+  box-shadow: inset 0 0 0 1px var(--color-rule);
+  transition: background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
 }
-.btn--primary {
-  background: var(--grain), var(--color-accent); color: var(--color-accent-ink);
-  box-shadow: 0 var(--edge) 0 0 var(--color-accent-deep), 2px calc(var(--edge) + 4px) 10px -3px color-mix(in oklab, var(--color-ink) 32%, transparent);
-  transition-timing-function: var(--ease-spring);
-}
-.btn:hover { --edge: 7px; translate: 0 -2px; }
-.btn:active { --edge: 1px; translate: 0 4px; }
+.btn--primary { background: var(--color-accent); color: var(--color-accent-ink); box-shadow: none; }
+.btn:hover { background: var(--color-paper-3); }
+.btn--primary:hover { background: var(--color-accent-hover); }
+.btn:active { background: var(--color-paper-2); }
+.btn--primary:active { background: var(--color-accent-deep); }
 .btn:focus-visible, .text-btn:focus-visible, .pill:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
-.btn:disabled, .btn[aria-disabled="true"] { --edge: 2px; translate: 0 3px; opacity: 0.55; cursor: not-allowed; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
 .btn--wide { width: 100%; }
 
 .text-btn {
@@ -31,7 +28,7 @@
 .pills { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: 0; padding: 0; border: 0; min-width: 0; }
 .pills legend { padding: 0; margin-bottom: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 .pill {
-  min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-stock);
+  min-height: 44px; padding: 0 var(--space-md); border: 0; border-radius: var(--radius-btn);
   background: var(--color-paper-3); color: var(--color-ink); font: 600 var(--text-md)/1.1 var(--font-body);
   white-space: nowrap; cursor: pointer; box-shadow: inset 0 0 0 1px var(--color-rule);
   transition: background-color var(--dur-micro) var(--ease-out);
@@ -53,11 +50,11 @@
 .slider:active { cursor: grabbing; }
 .slider::-webkit-slider-runnable-track { height: 12px; border-radius: var(--radius-pill); background: var(--slider-track, var(--color-well)); box-shadow: inset 0 1px 2px var(--color-well-shade); }
 .slider::-moz-range-track { height: 12px; border-radius: var(--radius-pill); background: var(--slider-track, var(--color-well)); box-shadow: inset 0 1px 2px var(--color-well-shade); }
-.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; margin-top: calc(-1 * var(--space-sm)); border: 0; border-radius: var(--radius-input); background: var(--color-accent-2); box-shadow: 0 4px 0 0 var(--color-blue-deep); }
-.slider::-moz-range-thumb { width: 36px; height: 36px; border: 0; border-radius: var(--radius-input); background: var(--color-accent-2); box-shadow: 0 4px 0 0 var(--color-blue-deep); }
+.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; margin-top: calc(-1 * var(--space-sm)); border: 0; border-radius: var(--radius-input); background: var(--color-accent-2); box-shadow: none; }
+.slider::-moz-range-thumb { width: 36px; height: 36px; border: 0; border-radius: var(--radius-input); background: var(--color-accent-2); box-shadow: none; }
 .slider:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-input); }
 .slider:disabled { opacity: 0.55; cursor: not-allowed; }
-@media (prefers-reduced-motion: reduce) { .btn, .pill { transition: none; } .btn:hover, .btn:active { translate: none; } }
+@media (prefers-reduced-motion: reduce) { .btn, .pill { transition: none; }  }
 .torn { position: absolute; inset: 0; z-index: -1; filter: var(--shadow-paper); pointer-events: none; }
 .torn > span { position: absolute; inset: 0; }
 .torn__fringe { background: var(--color-fringe); }

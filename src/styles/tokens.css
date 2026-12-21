@@ -12,7 +12,7 @@
   --color-paper: oklch(13.5% 0.008 262); --color-paper-2: oklch(17.5% 0.01 262); --color-paper-3: oklch(22% 0.012 262);
   --color-ink: oklch(96.5% 0.006 95); --color-ink-2: oklch(87% 0.008 95); --color-muted: oklch(71% 0.012 262);
   --color-rule: oklch(31% 0.014 262);
-  --color-accent: oklch(52.2% 0.262 262); --color-accent-deep: oklch(44% 0.23 262); --color-accent-ink: oklch(98.5% 0.004 262);
+  --color-accent: oklch(52.2% 0.262 262); --color-accent-deep: oklch(44% 0.23 262); --color-accent-hover: oklch(57% 0.24 262); --color-accent-ink: oklch(98.5% 0.004 262);
   --color-accent-2: oklch(70% 0.16 262); --color-accent-3: oklch(72% 0.17 40);
   --color-mint: oklch(82% 0.15 152); --color-mint-deep: oklch(78% 0.14 155); --color-focus: oklch(72% 0.15 262);
   --color-card: oklch(19% 0.011 262); --color-edge: oklch(34% 0.014 262); --color-fringe: oklch(24% 0.012 262);
@@ -20,7 +20,7 @@
   --color-hill-1: oklch(94.5% 0.03 118); --color-hill-2: oklch(91.5% 0.045 135); --color-leaf: oklch(64% 0.15 150);
   --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif; --font-body: "Archivo", ui-sans-serif, system-ui, sans-serif; --display-stretch: 118%;
   --font-outlier: "Geist Mono", ui-monospace, monospace;
-  --radius-card: 24px; --radius-stock: 16px; --radius-input: 14px; --radius-pill: 999px; --rule-hair: 1px;
+  --radius-card: 24px; --radius-stock: 16px; --radius-input: 14px; --radius-pill: 999px; --radius-btn: 8px; --rule-hair: 1px;
   --shadow-card: 0 1px 0 oklch(100% 0 0 / 0.05) inset, 0 14px 32px -16px oklch(0% 0 0 / 0.7);
   --shadow-paper: drop-shadow(0 0 0.6px oklch(0% 0 0 / 0.6)) drop-shadow(1.5px 2.5px 1.5px oklch(0% 0 0 / 0.35)) drop-shadow(6px 14px 16px oklch(0% 0 0 / 0.5));
   --tracking-display: -0.025em; --display-weight: 700;

@@ -114,7 +114,9 @@
 
 .foot { position: relative; isolation: isolate; padding-block: var(--space-3xl) var(--space-xl); }
 .foot__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-md); }
-.foot__name { font: 600 clamp(3rem, 10vw, 9rem)/0.95 var(--font-display); letter-spacing: -0.045em; }
+/* the lockup, after Get2 Studio's: the Get2 mark in blue, the product name in white, set wide */
+.foot__name { display: flex; align-items: flex-end; gap: 0.12em; margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 6vw, 5.5rem); font-weight: 800; font-stretch: var(--display-stretch); line-height: 0.9; letter-spacing: -0.02em; }
+.foot__mark { width: auto; height: 1.15em; color: var(--color-accent); margin-bottom: -0.02em; }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-lg); font-weight: 600; color: var(--color-accent-2); }
 .foot a:hover { color: var(--color-blue-deep); }
 

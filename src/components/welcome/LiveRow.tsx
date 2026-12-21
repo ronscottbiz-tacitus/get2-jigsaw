@@ -28,7 +28,7 @@ export function LiveRow({ onPick }: { onPick: (src: string) => void }) {
     return () => ro.disconnect();
   }, []);
 
-  const cut = useMemo(() => cutBoard(1, VIDEOS.length, size.w, size.h, 12), [size]);
+  const cut = useMemo(() => cutBoard(1, VIDEOS.length, size.w, size.h, 12, { outer: { top: 'any', bottom: 'in' } }), [size]);
   const cell = size.w / VIDEOS.length;
 
   return (

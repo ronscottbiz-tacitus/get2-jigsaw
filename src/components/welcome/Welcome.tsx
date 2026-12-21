@@ -48,7 +48,10 @@ export function Welcome({ onStart, onPick }: Props) {
         <footer className="foot">
           <Torn seed={71} sides="top" depth={18} className="torn__face--kraft" />
           <div className="container foot__row">
-            <p className="foot__name">Get2Puzzle</p>
+            <p className="foot__name">
+              <span className="mark foot__mark" role="img" aria-label="Get2" />
+              <span>Puzzle</span>
+            </p>
             <a href="https://get2.one" target="_blank" rel="noopener noreferrer">
               Made by Get2
             </a>
