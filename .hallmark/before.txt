@@ -1,0 +1,88 @@
+FAIL 7a src/styles/base.css:32 pure #fff: color: #fff (body) | fix: Tint the base toward the anchor hue
+FAIL 15 src/styles/base.css:139 .curated-card > div:first-child transitions box-shadow while :focus-visible sets it (the ring fades in) | fix: Rings appear instantly: transition the hover property only, or draw the ring with a property that is not transitioned
+FAIL 19 index.html:8 dash "—" in copy | fix: A comma, a colon, a full stop or parentheses; never a dash
+FAIL 19 src/components/picker/Picker.tsx:390 dash "—" in copy | fix: A comma, a colon, a full stop or parentheses; never a dash
+FAIL 19 src/components/welcome/Pricing.tsx:41 buzzword "Unlock" | fix: Say what the product does, in its own nouns
+FAIL 33 src/components/FuseGauge.tsx:55 <svg> without aria-hidden or aria-label | fix: Add aria-hidden or an aria-label
+FAIL 33 src/components/welcome/Hero.tsx:312 <canvas> without aria-hidden or aria-label | fix: Add aria-hidden or an aria-label
+FAIL 33 src/components/welcome/Hero.tsx:424 <svg> without aria-hidden or aria-label | fix: Add aria-hidden or an aria-label
+FAIL 33 src/components/welcome/RotationDemo.tsx:271 <canvas> without aria-hidden or aria-label | fix: Add aria-hidden or an aria-label
+FAIL 33 src/components/welcome/RotationDemo.tsx:323 <svg> without aria-hidden or aria-label | fix: Add aria-hidden or an aria-label
+FAIL 33 src/game/JigsawGame.tsx:1611 <canvas> without aria-hidden or aria-label | fix: Add aria-hidden or an aria-label
+FAIL 40 http://127.0.0.1:5180/about:1 [1280px] contrast 1.50:1 at best over the gradient behind span "move." | fix: Raise the contrast to threshold, or give the text its own ground
+FAIL 40 http://127.0.0.1:5180/about:1 [1280px] contrast 3.65:1 against the pixels behind < 4.5:1 on div.font-display "PREMIUM" | fix: Raise the contrast to threshold
+FAIL 48 src/components/WagerGauge.tsx:29 inline-style colour literal #e5484d | fix: Lift the value into the token block
+FAIL 48 src/components/WagerGauge.tsx:35 inline-style colour literal #232220 | fix: Lift the value into the token block
+FAIL 48 src/components/WinOverlay.tsx:214 inline-style colour literal #DDD6FE | fix: Lift the value into the token block
+FAIL 48 src/components/WinOverlay.tsx:230 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/WinOverlay.tsx:267 inline-style colour literal #6EE7B7 | fix: Lift the value into the token block
+FAIL 48 src/components/WinOverlay.tsx:297 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/WinOverlay.tsx:323 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/WinOverlay.tsx:378 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/game/GameBar.tsx:120 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/game/GameBar.tsx:130 inline-style colour literal #FCA5A5 | fix: Lift the value into the token block
+FAIL 48 src/components/game/GameBar.tsx:220 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/game/GameBar.tsx:263 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/game/SettingsMenu.tsx:82 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/game/SettingsMenu.tsx:145 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:218 inline-style colour literal #A78BFA | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:276 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:284 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:370 inline-style colour literal #C4B5FD | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:430 inline-style colour literal #1516 | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:465 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:515 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:529 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:585 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:662 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:682 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:713 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:732 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/picker/Picker.tsx:778 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/ui/LiveVideo.tsx:53 inline-style colour literal #0a0a0a | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/CuratedGrid.tsx:43 inline-style colour literal #241f1a | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/CuratedGrid.tsx:51 inline-style colour literal #8A8F98 | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/CuratedGrid.tsx:61 inline-style colour literal #f2ede6 | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/CuratedGrid.tsx:121 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Hero.tsx:347 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Hero.tsx:350 inline-style colour literal #0041cc | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Hero.tsx:413 inline-style colour literal #050608 | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/LiveRow.tsx:84 inline-style colour literal #0a0a0a | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/LiveRow.tsx:115 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Pricing.tsx:81 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Pricing.tsx:96 inline-style colour literal #0052FF | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Pricing.tsx:121 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Pricing.tsx:132 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/RotationDemo.tsx:289 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/RotationDemo.tsx:312 inline-style colour literal #050608 | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Welcome.tsx:26 inline-style colour literal #000 | fix: Lift the value into the token block
+FAIL 48 src/components/welcome/Welcome.tsx:70 inline-style colour literal #fff | fix: Lift the value into the token block
+FAIL 48 src/game/JigsawGame.tsx:1658 inline-style colour literal #7C3AED | fix: Lift the value into the token block
+FAIL 48 src/styles/base.css:32 colour literal #fff outside tokens (color on body) | fix: Lift the value into the token block
+FAIL 48 src/styles/base.css:52 colour literal #a78bfa outside tokens (outline on button:focus-visible, a:focus…) | fix: Lift the value into the token block
+FAIL 48 src/styles/base.css:144 colour literal #8b5cf6 outside tokens (box-shadow on .curated-card:hover > div:fir…) | fix: Lift the value into the token block
+REFLEX 7b src/styles/base.css:31 pure #000: background: var(--get2-black) (body) | fix: Tint the base toward the anchor hue
+REFLEX 26b src/components/FuseGauge.tsx:1 no :active styling anywhere | fix: All eight states; guard: not a form control, no aria-disabled anywhere
+REFLEX 26b src/components/FuseGauge.tsx:1 no :disabled styling anywhere | fix: All eight states; guard: not a form control, no aria-disabled anywhere
+REFLEX 28b src/components/WinOverlay.tsx:62 video without poster | fix: Add a poster frame; guard: below the fold and not the LCP
+REFLEX 28b src/components/ui/LiveVideo.tsx:61 video without poster | fix: Add a poster frame; guard: below the fold and not the LCP
+REFLEX 28b src/components/welcome/LiveRow.tsx:97 video without poster | fix: Add a poster frame; guard: below the fold and not the LCP
+REFLEX 28b src/game/JigsawGame.tsx:1485 video without poster | fix: Add a poster frame; guard: below the fold and not the LCP
+REFLEX 28b src/game/JigsawGame.tsx:1597 video without poster | fix: Add a poster frame; guard: below the fold and not the LCP
+REFLEX 39b http://127.0.0.1:5180/about:1 [1440px] control height outside 44 to 52px: button 41px, button 335px, button 335px | fix: Marketing controls stand 44 to 52px; app UI 32 to 40px with a 44px hit target
+REFLEX 39b http://127.0.0.1:5180/picker:1 [1440px] control height outside 44 to 52px: button 36px, button 36px, button 36px | fix: Marketing controls stand 44 to 52px; app UI 32 to 40px with a 44px hit target
+REFLEX 44c http://127.0.0.1:5180/picker:1 [1440px] hero ends at 81px of a 900px screen | fix: Fill the first screen with the visual or the headline, not with copy
+REFLEX 59 http://127.0.0.1:5180/about:1 [1440px] smallest gap between sections is 80px (gaps: 227, 227, 80, 152) | fix: 120px or more between sections, by the --section-gap steps
+REFLEX 59 http://127.0.0.1:5180/picker:1 [1440px] smallest gap between sections is 80px (gaps: 80) | fix: 120px or more between sections, by the --section-gap steps
+REFLEX 75 http://127.0.0.1:5180/about:1 [1440px] text that strains the eye: div at 10px, div at 10px, div at 10px, div at 10px | fix: Running text 12px or more (16px for body), functional text 11px or more, multi-line prose leaded 1.3 or more
+REFLEX 77 http://127.0.0.1:5180/about:1 [1440px] 1 thin section: section (49% wide, no mass) | fix: Widen the body to ten of twelve columns and give it mass: a visual 300px tall or more, a set of three across, rows, or a statement (layout.md § 4 and § 5)
+REFLEX 77 http://127.0.0.1:5180/picker:1 [1440px] 2 thin sections: div (72% wide, no mass); div (72% wide, no mass) | fix: Widen the body to ten of twelve columns and give it mass: a visual 300px tall or more, a set of three across, rows, or a statement (layout.md § 4 and § 5)
+REFLEX 79 http://127.0.0.1:5180/game:1 [1440px] 846px of nothing between the hero's last content (y 54) and the fold | fix: Centre the content in the screen and grow the visual or the head (layout.md § 6); never fill it with copy
+REFLEX 79 http://127.0.0.1:5180/solved:1 [1440px] 846px of nothing between the hero's last content (y 54) and the fold | fix: Centre the content in the screen and grow the visual or the head (layout.md § 6); never fill it with copy
+REFLEX 83 http://127.0.0.1:5180/about:1 [1440px] photographs cover 43% of the page below the hero (23 pictures) | fix: Balance the page: cut or shrink pictures until they cover a quarter to a third of it, and carry the freed sections in type, figures, the product or a list (imagery.md § 5)
+WARN 58 http://127.0.0.1:5180/picker:1 [1440px] 82 words on one screen (from y=0) | fix: Close to the 80-word screen budget
+WARN 74 src/styles/base.css:13 default Tailwind palette #8b5cf6 on --game-accent | fix: Mix the colour for this page in OKLCH; a stock swatch is the AI look
+WARN 77 http://127.0.0.1:5180/game:1 [1440px] 0 sections, hero and footer included | fix: A landing strip, not a page: six to nine sections, five on a thin prompt (layout.md § 3)
+WARN 77 http://127.0.0.1:5180/picker:1 [1440px] 2 sections, hero and footer included | fix: A landing strip, not a page: six to nine sections, five on a thin prompt (layout.md § 3)
+WARN 77 http://127.0.0.1:5180/solved:1 [1440px] 0 sections, hero and footer included | fix: A landing strip, not a page: six to nine sections, five on a thin prompt (layout.md § 3)
+WARN F19 http://127.0.0.1:5180/picker:1 [1440px] 4 font weights in running use (400, 500, 600, 700) | fix: Three weights at most, display and body together, picked as extremes

@@ -1,0 +1,43 @@
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --color-paper: oklch(13.5% 0.008 262); --color-paper-2: oklch(17.5% 0.01 262); --color-paper-3: oklch(22% 0.012 262);
+  --color-ink: oklch(96.5% 0.006 95); --color-ink-2: oklch(87% 0.008 95); --color-muted: oklch(71% 0.012 262);
+  --color-rule: oklch(31% 0.014 262);
+  --color-accent: oklch(52.2% 0.262 262); --color-accent-deep: oklch(44% 0.23 262); --color-accent-hover: oklch(57% 0.24 262); --color-accent-ink: oklch(98.5% 0.004 262);
+  --color-accent-2: oklch(70% 0.16 262); --color-accent-3: oklch(72% 0.17 40);
+  --color-mint: oklch(82% 0.15 152); --color-mint-deep: oklch(78% 0.14 155); --color-focus: oklch(72% 0.15 262);
+  --color-card: oklch(19% 0.011 262); --color-edge: oklch(34% 0.014 262); --color-fringe: oklch(24% 0.012 262);
+  --color-kraft: oklch(63% 0.085 62); --color-sand: oklch(77% 0.1 76); --color-sugar: oklch(89% 0.035 236);
+  --color-hill-1: oklch(94.5% 0.03 118); --color-hill-2: oklch(91.5% 0.045 135); --color-leaf: oklch(64% 0.15 150);
+  --font-display: "Archivo", ui-sans-serif, system-ui, sans-serif; --font-body: "Archivo", ui-sans-serif, system-ui, sans-serif; --display-stretch: 118%;
+  --font-outlier: "Geist Mono", ui-monospace, monospace;
+  --radius-card: 24px; --radius-stock: 16px; --radius-input: 14px; --radius-pill: 999px; --radius-btn: 8px; --rule-hair: 1px;
+  --shadow-card: 0 1px 0 oklch(100% 0 0 / 0.05) inset, 0 14px 32px -16px oklch(0% 0 0 / 0.7);
+  --shadow-paper: drop-shadow(0 0 0.6px oklch(0% 0 0 / 0.6)) drop-shadow(1.5px 2.5px 1.5px oklch(0% 0 0 / 0.35)) drop-shadow(6px 14px 16px oklch(0% 0 0 / 0.5));
+  --tracking-display: -0.025em; --display-weight: 700;
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Get2Puzzle: the cut card, and the table it lies on */
+  --color-on-blue: oklch(98.5% 0.004 262); --color-blue-deep: oklch(36% 0.19 262); --color-blue-soft: oklch(27% 0.07 262);
+  --color-well: oklch(21% 0.012 262); --color-well-shade: oklch(0% 0 0 / 0.55);
+  --color-core: oklch(27% 0.014 262); --color-cut: oklch(0% 0 0 / 0.6); --color-cut-light: oklch(100% 0 0 / 0.14);
+  --color-shade: oklch(0% 0 0 / 0.55);
+  --color-board: oklch(100% 0 0 / 0.04); --color-blue-wash: oklch(52.2% 0.262 262 / 0.2);
+  --color-table: oklch(15.5% 0.01 262); --color-table-kraft: oklch(22% 0.014 262); --color-kraft-edge: oklch(33% 0.016 262); --color-blue-line: oklch(62% 0.2 262);
+  --color-night: oklch(52.2% 0.262 262); --color-night-2: oklch(44% 0.23 262); --color-on-night: oklch(98.5% 0.004 262); --color-on-night-2: oklch(92% 0.03 262);
+  --color-scrim: oklch(0% 0 0 / 0.6);
+  --color-coral-ink: oklch(74% 0.15 32);
+  /* Get2Puzzle's own signal: the ember of the wager fuse, taken from the murmuration sunset. Blue stays Get2's */
+  --color-ember: oklch(76% 0.15 58); --color-ember-deep: oklch(62% 0.15 48); --color-ember-ink: oklch(17% 0.02 50);
+  --shadow-lift: 0 2px 3px oklch(0% 0 0 / 0.4), 0 18px 36px -16px oklch(0% 0 0 / 0.8);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .9 0 0 0 0 .92 0 0 0 0 1 0 0 0 .5 -.25'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.09'/%3E%3C/svg%3E");
+  --fibre: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='420'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='turbulence' baseFrequency='.012 .16' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .85 0 0 0 0 1 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='420' height='420' filter='url(%23f)' opacity='.06'/%3E%3C/svg%3E");
+}

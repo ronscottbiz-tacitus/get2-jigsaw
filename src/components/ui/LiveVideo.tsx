@@ -4,77 +4,73 @@
  * on screen (IntersectionObserver), so a grid never decodes clips you can't
  * see. Respects prefers-reduced-motion by staying on the poster.
  */
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { prefersStill } from '../../cut/motion';
 
 interface Props {
   src: string;
   poster: string;
-  style?: CSSProperties;
+  className?: string;
+  /** Hold the current frame. */
+  paused?: boolean;
 }
 
-const reducedMotion = () =>
-  typeof window !== 'undefined' &&
-  !!window.matchMedia &&
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-export function LiveVideo({ src, poster, style }: Props) {
+export function LiveVideo({ src, poster, className = '', paused = false }: Props) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  const held = useRef(paused);
+  const seen = useRef(false);
 
   useEffect(() => {
     const v = ref.current;
-    if (!v || reducedMotion() || typeof IntersectionObserver === 'undefined') return;
+    if (!v || prefersStill() || typeof IntersectionObserver === 'undefined') return;
     setPlaying(false);
     // set .src imperatively; a missing file just leaves the poster showing
     v.src = src;
     const onPlaying = () => setPlaying(true);
     v.addEventListener('playing', onPlaying);
+    const sync = () => {
+      if (seen.current && !held.current) void v.play().catch(() => {});
+      else v.pause();
+    };
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) void v.play().catch(() => {});
-        else v.pause();
+        seen.current = entry.isIntersecting;
+        sync();
       },
       { threshold: 0.25 },
     );
     io.observe(v);
     // browsers that withheld muted autoplay get another try on first gesture
-    const retry = () => void v.play().catch(() => {});
-    window.addEventListener('pointerdown', retry, { once: true });
+    window.addEventListener('pointerdown', sync, { once: true });
     return () => {
       io.disconnect();
       v.removeEventListener('playing', onPlaying);
-      window.removeEventListener('pointerdown', retry);
+      window.removeEventListener('pointerdown', sync);
       v.pause();
     };
   }, [src]);
 
+  useEffect(() => {
+    held.current = paused;
+    const v = ref.current;
+    if (!v || prefersStill() || !v.src) return;
+    if (paused) v.pause();
+    else if (seen.current) void v.play().catch(() => {});
+  }, [paused]);
+
   return (
-    <span
-      style={{
-        position: 'relative',
-        display: 'block',
-        overflow: 'hidden',
-        background: `#0a0a0a url('${poster}') center / cover no-repeat`,
-        ...style,
-      }}
-    >
+    <span className={`clip ${className}`} style={{ backgroundImage: `url('${poster}')` }}>
       <video
         ref={ref}
+        poster={poster}
         muted
         loop
         playsInline
-        autoPlay
         preload="metadata"
         aria-hidden="true"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          opacity: playing ? 1 : 0,
-          transition: 'opacity .4s ease',
-        }}
+        tabIndex={-1}
+        className={playing ? 'is-playing' : undefined}
       />
     </span>
   );

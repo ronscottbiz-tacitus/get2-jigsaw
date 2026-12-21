@@ -1,346 +1,176 @@
 /**
- * "Rotation changes everything." — section 2 of the marketing page. This used
- * to be the marketing hero's own effect (the top-of-page hero now runs the
- * 48-piece murmuration grid instead — see `Hero.tsx`): a real, playing
- * `<video>` (jellyfish.mp4) as the full-bleed backdrop, with eleven puzzle
- * pieces scattering out and flying back home through 90° stepped-rotation
- * snaps. See `rotationDemoAnim.ts` for the choreography.
- *
- * Every piece shows a *live* sliver of the backdrop video, sampled from the
- * current frame and cropped to exactly where the piece lands — the clip is
- * decoded once in the backdrop `<video>` and every piece is drawn from it onto
- * a single `<canvas>` each frame (the technique the in-game Live mode uses).
- *
- * The heading sits above every piece at all times; unlike the hero, there is
- * no "Start Playing" CTA here — that stays unique to the hero section.
+ * "Rotation changes everything." One piece is missing from the fox, and it is
+ * handed back to you on each difficulty: Easy only has to be placed, Moderate
+ * turns in quarter steps, Hard spins freely and has to be eased upright. Hard
+ * uses the game's own tolerance, so what counts as straight here counts there.
  */
-import { Component } from 'react';
-import { HERO_POSTER_SRC, HERO_VIDEO_SRC } from '../../content/library';
-import {
-  getRotationPieceDefs,
-  rotationPieceAt,
-  rotationSlotVisibleAt,
-  ROTATION_TOTAL,
-  type RotationPieceDef,
-} from './rotationDemoAnim';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { imageBySrc, fullSrcForKey } from '../../content/library';
+import { cutBoard, fitCanvas, paintCut, readInk } from '../../cut/cut';
+import { prefersStill } from '../../cut/motion';
+import { isRotationOk } from '../../game/snap';
+import type { Difficulty } from '../../game/types';
 
-interface State {
-  frameW: number;
-  frameH: number;
-  elapsed: number;
-}
+const FOX = fullSrcForKey('fox');
+const TIERS: { id: Difficulty; name: string; line: string; start: number }[] = [
+  { id: 'easy', name: 'Easy', line: 'Every piece arrives the right way up. Just find its place.', start: 0 },
+  { id: 'moderate', name: 'Moderate', line: 'Pieces arrive turned. Bring each one round a quarter turn at a time.', start: 180 },
+  { id: 'hard', name: 'Hard', line: 'Pieces arrive at any angle. Spin each one until it sits straight.', start: 137 },
+];
 
-const GESTURES = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
+export function RotationDemo() {
+  const [tier, setTier] = useState<Difficulty>('moderate');
+  const [rot, setRot] = useState(180);
+  const [home, setHome] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const holder = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const t = TIERS.find((x) => x.id === tier)!;
 
-export class RotationDemo extends Component<Record<string, never>, State> {
-  private raf?: number;
-  private start?: number;
-  private sectionEl: HTMLElement | null = null;
-  private bgVideoEl: HTMLVideoElement | null = null;
-  private canvasEl: HTMLCanvasElement | null = null;
-  private measureScheduled = false;
-  private resizeObs?: ResizeObserver;
-  private pathCache = new Map<string, Path2D>();
-
-  state: State = { frameW: 1440, frameH: 810, elapsed: 0 };
-
-  componentDidMount() {
-    this.raf = requestAnimationFrame(this.tick);
-    // muted autoplay is normally allowed, but nudge it — and retry on the first
-    // real interaction if the browser withheld it.
-    this.tryPlay();
-    window.setTimeout(this.tryPlay, 300);
-    for (const e of GESTURES)
-      window.addEventListener(e, this.tryPlay, { passive: true });
-    document.addEventListener('visibilitychange', this.tryPlay);
-  }
-
-  componentWillUnmount() {
-    cancelAnimationFrame(this.raf ?? 0);
-    this.resizeObs?.disconnect();
-    for (const e of GESTURES) window.removeEventListener(e, this.tryPlay);
-    document.removeEventListener('visibilitychange', this.tryPlay);
-  }
-
-  private tryPlay = () => {
-    const v = this.bgVideoEl;
-    if (v && v.paused && !document.hidden) v.play().catch(() => {});
+  const pick = (id: Difficulty) => {
+    setTier(id);
+    setRot(TIERS.find((x) => x.id === id)!.start);
+    setHome(false);
   };
 
-  private setSectionRef = (el: HTMLElement | null) => {
-    if (el && el !== this.sectionEl) {
-      this.sectionEl = el;
-      this.resizeObs?.disconnect();
-      this.resizeObs = new ResizeObserver(() => this.measure());
-      this.resizeObs.observe(el);
-      this.measure();
-    } else if (!el) {
-      this.sectionEl = null;
-    }
-  };
+  // upright → home, on the game's own tolerance
+  useEffect(() => {
+    if (home || tier === 'easy' || !isRotationOk(rot, tier)) return;
+    const to = window.setTimeout(() => {
+      setRot(Math.round(rot / 360) * 360);
+      setHome(true);
+    }, tier === 'hard' ? 450 : 240);
+    return () => clearTimeout(to);
+  }, [rot, tier, home]);
 
-  private setBgVideoRef = (el: HTMLVideoElement | null) => {
-    this.bgVideoEl = el;
-    if (el) {
-      el.muted = true;
-      el.loop = true;
-      el.playsInline = true;
-      if (!el.src) el.src = HERO_VIDEO_SRC;
-      el.play().catch(() => {});
-    }
-  };
+  useEffect(() => {
+    const el = holder.current;
+    if (!el) return;
+    const measure = () => {
+      const w = Math.round(el.clientWidth);
+      const h = Math.round(el.clientHeight);
+      if (w && h) setSize((s) => (s && s.w === w && s.h === h ? s : { w, h }));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
 
-  private setCanvasRef = (el: HTMLCanvasElement | null) => {
-    this.canvasEl = el;
-  };
+  // the board leaves a margin of table for the loose piece to lie on
+  const cut = useMemo(
+    () => (size ? cutBoard(3, 3, size.w * 0.86, size.h * 0.86, 23) : null),
+    [size],
+  );
+  const live = useRef({ rot, home, tier });
+  live.current = { rot, home, tier };
+  const anim = useRef<{ cx: number; cy: number; rot: number; lift: number } | null>(null);
 
-  private measure = () => {
-    if (this.measureScheduled) return;
-    this.measureScheduled = true;
-    requestAnimationFrame(() => {
-      this.measureScheduled = false;
-      if (!this.sectionEl) return;
-      const w = this.sectionEl.clientWidth;
-      const h = this.sectionEl.clientHeight;
-      if (!w || !h) return;
-      if (
-        Math.abs(w - this.state.frameW) > 1 ||
-        Math.abs(h - this.state.frameH) > 1
-      )
-        this.setState({ frameW: w, frameH: h });
+  useEffect(() => {
+    const c = canvas.current;
+    const ctx = c?.getContext('2d');
+    if (!c || !ctx || !cut || !size) return;
+    const ink = readInk();
+    const still = prefersStill();
+    const img = new Image();
+    let dirty = true;
+    img.onload = () => (dirty = true);
+    img.src = FOX;
+    const piece = cut.pieces.find((p) => p.id === '1-1')!;
+    const at = { cx: piece.x + piece.w / 2, cy: piece.y + piece.h / 2 };
+    const rest = { cx: cut.w * 0.94, cy: cut.h * 0.93 };
+    let raf = 0;
+    let last = 0;
+    let visible = true;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      if (!visible) return;
+      const s = live.current;
+      const to = { ...(s.home ? at : rest), rot: s.rot };
+      const a = (anim.current ??= { ...to, lift: 0 });
+      const far = Math.hypot(to.cx - a.cx, to.cy - a.cy);
+      const off = Math.abs(to.rot - a.rot);
+      if (far < 0.3 && off < 0.2 && a.lift < 0.01 && !dirty) return;
+      dirty = false;
+      const e = still ? 1 : 1 - Math.exp(-dt * 9);
+      a.cx += (to.cx - a.cx) * e;
+      a.cy += (to.cy - a.cy) * e;
+      a.rot += (to.rot - a.rot) * (still ? 1 : 1 - Math.exp(-dt * 14));
+      a.lift += (Math.min(1, far / 120) - a.lift) * e;
+      const dpr = fitCanvas(c, size.w, size.h);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size.w, size.h);
+      const seated = s.home && far < 1;
+      paintCut(ctx, cut, [img], seated ? [] : [{ piece, ...a }], ink, { focus: [0.44, 0.3] });
+    };
+    raf = requestAnimationFrame(frame);
+    const io = new IntersectionObserver(([x]) => {
+      visible = x.isIntersecting;
+      dirty = true;
     });
-  };
+    io.observe(c);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+    };
+  }, [cut, size]);
 
-  private tick = (now: number) => {
-    if (!this.start) this.start = now;
-    const elapsed = (now - this.start) % ROTATION_TOTAL;
-    this.setState({ elapsed });
-    this.drawPieces(elapsed);
-    this.raf = requestAnimationFrame(this.tick);
-  };
-
-  private pathFor(d: string): Path2D {
-    let p = this.pathCache.get(d);
-    if (!p) {
-      p = new Path2D(d);
-      this.pathCache.set(d, p);
-    }
-    return p;
-  }
-
-  /** Draw every visible piece as a clipped, transformed slice of the backdrop
-   * video's current frame. Cover-fit matches the backdrop `<video>`'s
-   * `object-fit: cover`, so a landed piece is pixel-aligned with the backdrop. */
-  private drawPieces(elapsed: number) {
-    const canvas = this.canvasEl;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const { frameW, frameH } = this.state;
-    ctx.clearRect(0, 0, frameW, frameH);
-
-    const v = this.bgVideoEl;
-    const ready = !!v && v.readyState >= 2 && v.videoWidth > 0;
-    let coverScale = 1;
-    let offX = 0;
-    let offY = 0;
-    if (ready && v) {
-      coverScale = Math.max(frameW / v.videoWidth, frameH / v.videoHeight);
-      offX = (v.videoWidth * coverScale - frameW) / 2;
-      offY = (v.videoHeight * coverScale - frameH) / 2;
-    }
-
-    const defs = getRotationPieceDefs(frameW, frameH);
-    const M = 160; // generous margin for rotation/scale bbox growth
-    for (const def of defs) {
-      const p = rotationPieceAt(def, elapsed);
-      if (!p.visible) continue;
-      // skip pieces flung fully off the canvas (scattered / mid-flight)
-      if (
-        p.left + p.w < -M ||
-        p.top + p.h < -M ||
-        p.left > frameW + M ||
-        p.top > frameH + M
-      )
-        continue;
-      const path = this.pathFor(p.clip);
-      const xform = () => {
-        ctx.translate(p.left + p.w / 2, p.top + p.h / 2);
-        ctx.rotate((p.rot * Math.PI) / 180);
-        ctx.scale(p.scale, p.scale);
-        ctx.translate(-p.w / 2, -p.h / 2);
-      };
-
-      // pass 1 — cast the soft photo-cutout drop shadow. `clip()` would also
-      // clip the shadow away, so fill the shape (hidden under pass 2) with the
-      // filter on and no clip.
-      ctx.save();
-      xform();
-      ctx.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))';
-      ctx.fillStyle = '#000';
-      ctx.fill(path);
-      ctx.restore();
-
-      // pass 2 — the live video slice, clipped to the piece shape
-      ctx.save();
-      xform();
-      ctx.clip(path);
-      if (ready && v) {
-        // source rect in video pixels for the display-space window at the slot
-        const sx = (offX + p.slotLeft) / coverScale;
-        const sy = (offY + p.slotTop) / coverScale;
-        const sw = p.w / coverScale;
-        const sh = p.h / coverScale;
-        try {
-          ctx.drawImage(v, sx, sy, sw, sh, 0, 0, p.w, p.h);
-        } catch {
-          /* frame not decodable yet */
-        }
-      } else {
-        ctx.fillStyle = '#0a1a30';
-        ctx.fillRect(0, 0, p.w, p.h);
-      }
-      ctx.restore();
-    }
-  }
-
-  render() {
-    const { frameW, frameH, elapsed } = this.state;
-    const defs = getRotationPieceDefs(frameW, frameH);
-
-    return (
-      <section
-        ref={this.setSectionRef}
-        style={{
-          position: 'relative',
-          height: '100vh',
-          minHeight: 640,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        {/* live backdrop */}
-        <video
-          ref={this.setBgVideoRef}
-          src={HERO_VIDEO_SRC}
-          poster={HERO_POSTER_SRC}
-          muted
-          loop
-          autoPlay
-          playsInline
-          preload="auto"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: 0.5,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.9) 100%)',
-          }}
-        />
-
-        {/* piece layer: slot outlines (DOM) + pieces (canvas) */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: frameW,
-            height: frameH,
-            zIndex: 1,
-          }}
-        >
-          {defs.map((def, i) => (
-            <RotationSlot
-              key={`s${i}`}
-              def={def}
-              visible={rotationSlotVisibleAt(def, elapsed)}
-            />
-          ))}
+  return (
+    <section className="turn" aria-labelledby="turn-title">
+      <div className="container turn__grid">
+        <div className="turn__picture" ref={holder}>
           <canvas
-            ref={this.setCanvasRef}
-            width={Math.max(1, Math.round(frameW))}
-            height={Math.max(1, Math.round(frameH))}
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              width: frameW,
-              height: frameH,
-              pointerEvents: 'none',
-            }}
+            ref={canvas}
+            role="img"
+            aria-label={`${imageBySrc(FOX)?.name ?? 'Fox'} puzzle, ${home ? 'complete' : 'with one piece missing'}`}
           />
         </div>
-
-        {/* heading — always above every piece */}
-        <div
-          className="font-display"
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            fontWeight: 700,
-            fontSize: 'clamp(26px,3.6vw,40px)',
-            color: '#fff',
-            textAlign: 'center',
-            paddingLeft: 'max(24px, env(safe-area-inset-left, 0px))',
-            paddingRight: 'max(24px, env(safe-area-inset-right, 0px))',
-          }}
-        >
-          Rotation changes everything.
+        <div className="turn__text">
+          <h2 id="turn-title">Rotation changes everything.</h2>
+          <div className="pills" role="group" aria-label="Difficulty">
+            {TIERS.map((x) => (
+              <button key={x.id} type="button" className="pill" aria-pressed={tier === x.id} onClick={() => pick(x.id)}>
+                {x.name}
+              </button>
+            ))}
+          </div>
+          <p className="lead turn__line">{t.line}</p>
+          <div className="turn__control">
+            {home ? (
+              <button type="button" className="btn" onClick={() => pick(tier)}>
+                Take it out again
+              </button>
+            ) : tier === 'easy' ? (
+              <button type="button" className="btn" onClick={() => setHome(true)}>
+                Drop it in
+              </button>
+            ) : tier === 'moderate' ? (
+              <button type="button" className="btn" onClick={() => setRot((r) => r + 90)}>
+                Turn it a quarter
+              </button>
+            ) : (
+              <label className="turn__spin">
+                <span>Spin the piece</span>
+                <input
+                  type="range"
+                  name="spin"
+                  className="slider"
+                  min={0}
+                  max={359}
+                  value={((rot % 360) + 360) % 360}
+                  aria-valuetext={`${Math.round(rot)} degrees from upright`}
+                  onChange={(e) => setRot(Number(e.target.value))}
+                />
+              </label>
+            )}
+            <p className="turn__said" role="status">
+              {home ? 'Straight, and home.' : ''}
+            </p>
+          </div>
         </div>
-      </section>
-    );
-  }
-}
-
-function RotationSlot({ def, visible }: { def: RotationPieceDef; visible: boolean }) {
-  if (!visible) return null;
-  return (
-    <>
-      <div
-        style={{
-          position: 'absolute',
-          left: def.slot.left,
-          top: def.slot.top,
-          width: def.w,
-          height: def.h,
-          clipPath: `path('${def.clip}')`,
-          WebkitClipPath: `path('${def.clip}')`,
-          background: '#050608',
-        }}
-      />
-      <svg
-        width={def.w}
-        height={def.h}
-        style={{
-          position: 'absolute',
-          left: def.slot.left,
-          top: def.slot.top,
-          overflow: 'visible',
-          pointerEvents: 'none',
-          animation: 'heroSlotBreathe 2.6s ease-in-out infinite',
-        }}
-      >
-        <path
-          d={def.clip}
-          fill="none"
-          stroke="#0052FF"
-          strokeWidth={7}
-          style={{ filter: 'blur(7px)', opacity: 0.85 }}
-        />
-        <path d={def.clip} fill="none" stroke="#4d8bff" strokeWidth={2.4} />
-      </svg>
-    </>
+      </div>
+    </section>
   );
 }

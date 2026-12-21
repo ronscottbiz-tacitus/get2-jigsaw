@@ -83,6 +83,75 @@ export function buildEdge(
   );
 }
 
+/** One cut between two corners: a classic jigsaw tab with a narrow neck and a round head. */
+export interface Tab {
+  /** +1 bulges to the left of the canonical direction, -1 to the right. */
+  dir: 1 | -1;
+  /** Head size, as a share of the piece's short side. */
+  t: number;
+  /** Small offsets that keep every tab a little different. */
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  e: number;
+}
+
+/**
+ * The ten points of one tab edge, traced from P0 to P1 (the canonical
+ * direction). Shape after the well-known jigsaw generator by Draradech: three
+ * cubic Béziers, shoulder, neck, head. `unit` is the piece's short side, so a
+ * tab is the same size on a long edge as on a short one.
+ */
+export function tabPoints(P0: Pt, P1: Pt, tab: Tab, unit: number): Pt[] {
+  const dx = P1.x - P0.x;
+  const dy = P1.y - P0.y;
+  const L = Math.hypot(dx, dy);
+  const ux = dx / L;
+  const uy = dy / L;
+  // normal to the left of the direction of travel
+  const nx = uy * tab.dir;
+  const ny = -ux * tab.dir;
+  const k = unit / L; // head size and offsets scale with the short side
+  const t = tab.t * k;
+  const { a, b, c, d, e } = { a: tab.a * k, b: tab.b * k, c: tab.c * k, d: tab.d * k, e: tab.e * k };
+  const P = (along: number, across: number): Pt => ({
+    x: P0.x + ux * along * L + nx * across * L,
+    y: P0.y + uy * along * L + ny * across * L,
+  });
+  return [
+    P(0, 0),
+    P(0.2, a),
+    P(0.5 + b + d, -t + c),
+    P(0.5 - t + b, t + c),
+    P(0.5 - 2 * t + b - d, 3 * t + c),
+    P(0.5 + 2 * t + b - d, 3 * t + c),
+    P(0.5 + t + b, t + c),
+    P(0.5 + b + d, -t + c),
+    P(0.8, e),
+    P(1, 0),
+  ];
+}
+
+const f2 = (n: number) => n.toFixed(2);
+
+/** Path commands (after the start point) for a tab, forwards or reversed. */
+export function tabPath(pts: Pt[], reverse: boolean): string {
+  const q = reverse ? [...pts].reverse() : pts;
+  const xy = (p: Pt) => `${f2(p.x)} ${f2(p.y)}`;
+  return (
+    ` C ${xy(q[1])} ${xy(q[2])} ${xy(q[3])}` +
+    ` C ${xy(q[4])} ${xy(q[5])} ${xy(q[6])}` +
+    ` C ${xy(q[7])} ${xy(q[8])} ${xy(q[9])}`
+  );
+}
+
+/** A random tab for the game board, same family as the overview's seeded cuts. */
+export function randTab(rnd: () => number = Math.random): Tab {
+  const j = () => (rnd() - 0.5) * 0.08;
+  return { dir: rnd() < 0.5 ? 1 : -1, t: 0.09 + rnd() * 0.02, a: j() * 0.5, b: j(), c: j() * 0.5, d: j() * 0.5, e: j() * 0.5 };
+}
+
 export interface PuzzleGeometry {
   pieces: Piece[];
   cellW: number;
@@ -113,17 +182,25 @@ export function generateGeometry(
   const boxH = cellH + 2 * pad;
 
   // shared per-edge tables: one entry per interior boundary, referenced by both
-  // neighbours below.
-  const hEdge: EdgeParams[][] = [];
+  // neighbours below. Each tab is built in its canonical direction (left to
+  // right, top to bottom) and traced backwards by the piece that runs the other
+  // way, so both neighbours get exactly the same curve.
+  const unit = Math.min(cellW, cellH);
+  const hEdge: Tab[][] = [];
   for (let r = 0; r < rows - 1; r++) {
     hEdge.push([]);
-    for (let c = 0; c < cols; c++) hEdge[r].push(randEdgeParams());
+    for (let c = 0; c < cols; c++) hEdge[r].push(randTab());
   }
-  const vEdge: EdgeParams[][] = [];
+  const vEdge: Tab[][] = [];
   for (let r = 0; r < rows; r++) {
     vEdge.push([]);
-    for (let c = 0; c < cols - 1; c++) vEdge[r].push(randEdgeParams());
+    for (let c = 0; c < cols - 1; c++) vEdge[r].push(randTab());
   }
+  const side = (from: Pt, to: Pt, t: Tab | null, reverse: boolean) => {
+    if (!t) return ` L ${to.x} ${to.y}`;
+    const pts = reverse ? tabPoints(to, from, t, unit) : tabPoints(from, to, t, unit);
+    return tabPath(pts, reverse);
+  };
 
   const traySlots = layout.tray
     ? trayScatterSlots(rows * cols, boxW, boxH, layout.tray)
@@ -142,15 +219,11 @@ export function generateGeometry(
       const rightEdge = c < cols - 1 ? vEdge[r][c] : null;
       const bottomEdge = r < rows - 1 ? hEdge[r][c] : null;
       const leftEdge = c > 0 ? vEdge[r][c - 1] : null;
-      const topOutward = topEdge ? topEdge.dir === -1 : false;
-      const rightOutward = rightEdge ? rightEdge.dir === 1 : false;
-      const bottomOutward = bottomEdge ? bottomEdge.dir === 1 : false;
-      const leftOutward = leftEdge ? leftEdge.dir === -1 : false;
       const d =
-        buildEdge(TL, TR, r === 0, topOutward, topEdge || {}) +
-        buildEdge(TR, BR, c === cols - 1, rightOutward, rightEdge || {}) +
-        buildEdge(BR, BL, r === rows - 1, bottomOutward, bottomEdge || {}) +
-        buildEdge(BL, TL, c === 0, leftOutward, leftEdge || {});
+        side(TL, TR, topEdge, false) +
+        side(TR, BR, rightEdge, false) +
+        side(BR, BL, bottomEdge, true) +
+        side(BL, TL, leftEdge, true);
       const pathD = `M ${TL.x} ${TL.y} ${d} Z`;
       const homeLeft = layout.boardX + cellLeft - pad;
       const homeTop = layout.boardY + cellTop - pad;

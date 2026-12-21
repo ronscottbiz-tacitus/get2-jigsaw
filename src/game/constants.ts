@@ -109,9 +109,13 @@ export const SOUND_MUTED_KEY = 'jigsaw_sound_muted_v1';
  * is the actual rendered background (a real marble photo, in this case). */
 export interface BgPreset {
   hex: string;
+  /** What the surface is called in settings. */
+  name: string;
   outline: string;
   /** Border style for the board outline. Defaults to 'dashed'. */
-  outlineStyle?: 'dashed' | 'dotted';
+  outlineStyle?: 'dashed' | 'dotted' | 'solid';
+  /** Dark or blue: highlights go yellow, because brand blue would vanish. */
+  dark?: boolean;
   /** Full CSS `background` value overriding the tiled-texture default
    * (`bgCssFor`). Use for presets that aren't a flat colour + metal grain. */
   css?: string;
@@ -123,28 +127,58 @@ export interface BgPreset {
  * preset is selected." */
 export const BG_PRESETS: BgPreset[] = [
   {
+    hex: '#E6DFCD',
+    name: 'Linen',
+    outline: 'var(--color-edge)',
+    outlineStyle: 'solid',
+    css: 'var(--grain), var(--fibre), var(--color-table)',
+  },
+  {
+    hex: '#C7AE85',
+    name: 'Kraft card',
+    outline: 'var(--color-kraft-edge)',
+    outlineStyle: 'solid',
+    css: 'var(--grain), var(--fibre), var(--color-table-kraft)',
+  },
+  {
+    hex: '#0052FF',
+    name: 'Get2 blue',
+    dark: true,
+    outline: 'var(--color-blue-line)',
+    outlineStyle: 'solid',
+    css: 'var(--grain), var(--color-accent-2)',
+  },
+  {
     hex: '#333333',
+    name: 'Charcoal marble',
+    dark: true,
     outline: 'rgba(255,255,255,0.28)',
     css: "url('/uploads/textures/marble-charcoal.jpg') center/cover, #333333",
   },
   {
     hex: '#5A7A94',
+    name: 'Blue marble',
+    dark: true,
     outline: 'rgba(0,0,0,0.35)',
     css: "url('/uploads/textures/marble-blue.jpg') center/cover, #5A7A94",
   },
   {
     hex: '#8B4A2E',
+    name: 'Tan marble',
     outline: 'rgba(255,255,255,0.3)',
     css: "url('/uploads/textures/marble-tan.jpg') center/cover, #8B4A2E",
   },
   {
     hex: '#D8C9A8',
+    name: 'White marble',
     outline: 'rgba(0,0,0,0.3)',
     css: "url('/uploads/textures/marble-white.jpg') center/cover, #D8C9A8",
   },
   {
     hex: '#000000',
-    outline: '#0052FF', // matches ACCENT below
+    name: 'Black',
+    dark: true,
+    outline: 'var(--color-accent)',
     outlineStyle: 'dotted',
     css: '#000000',
   },
@@ -156,38 +190,6 @@ export const TEXTURE_URL = '/uploads/textures/brushed-metal-grain.png.svg';
 export function bgCssFor(hex: string, tile: number): string {
   return `url('${TEXTURE_URL}') 0 0 / ${tile}px ${tile}px repeat, ${hex}`;
 }
-
-/** Brand colours (Get2 fixed layer). */
-export const ACCENT = '#0052FF';
-/** In-app control accent — Get2Puzzle's per-product color from the Get2
- * design system (`accent-get2puzzle`). Brand blue stays on primary CTAs. */
-export const GAME_ACCENT = '#8B5CF6';
-/** Filled controls with white text (passes 4.5:1 where #8B5CF6 doesn't). */
-export const GAME_ACCENT_STRONG = '#7C3AED';
-/** Accent used as text on dark backgrounds. */
-export const GAME_ACCENT_TEXT = '#A78BFA';
-export const GAME_ACCENT_SOFT = 'rgba(124,58,237,0.18)';
-export const GAME_ACCENT_BORDER = 'rgba(139,92,246,0.55)';
-
-/** Get2 fixed-layer tokens (from the Get2 design system). */
-export const G2 = {
-  bgPage: '#050506',
-  bgPanel: '#0c0d10',
-  bgPanelAlt: '#0b0c0f',
-  textBody: '#F5F6F8',
-  textHeading: '#fff',
-  textSecondary: '#C7CAD1',
-  textTertiary: '#8A8F98',
-  textMuted: '#7B818C',
-  blue: '#0052FF',
-  blueLight: '#6C93FF',
-  borderSubtle: 'rgba(255,255,255,0.08)',
-  borderDefault: 'rgba(255,255,255,0.1)',
-  fontDisplay: "'Archivo Expanded', 'Archivo', 'Plus Jakarta Sans', sans-serif",
-  fontCondensed: "'Archivo Narrow', 'Archivo', 'Plus Jakarta Sans', sans-serif",
-  fontMono: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
-  fontBody: "'Plus Jakarta Sans', system-ui, sans-serif",
-} as const;
 
 export const LAST_SETUP_KEY = 'jigsaw_last_setup_v1';
 

@@ -5,19 +5,17 @@
  * the optional $5 wager, decided BEFORE the clock starts. A saved in-progress
  * puzzle shows as a "Continue" card on top.
  *
+ * The setup panel shows the chosen picture already cut (CutPreview), so every
+ * setting changes something you can see.
+ *
  * Desktop: grid + sticky setup panel side by side. Phone: grid, then the setup
  * panel, with a sticky Start bar pinned to the bottom of the screen.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_DIFFICULTY,
   DEFAULT_PIECE_COUNT,
   DEFAULT_PIECE_COUNT_PHONE,
-  G2,
-  GAME_ACCENT,
-  GAME_ACCENT_BORDER,
-  GAME_ACCENT_SOFT,
-  GAME_ACCENT_STRONG,
   MOBILE_BREAKPOINT,
   WAGER_STAKE,
   formatMoney,
@@ -38,6 +36,9 @@ import {
   setLastSetup,
 } from '../../game/persistence';
 import { LiveVideo } from '../ui/LiveVideo';
+import { Torn } from '../ui/Torn';
+import { Wordmark } from '../ui/Wordmark';
+import { CutPreview } from './CutPreview';
 
 export interface ResumeInfo {
   title: string;
@@ -91,7 +92,7 @@ const LIVE_TILES: Tile[] = VIDEOS.map((v) => ({
 
 const TIERS: { id: Difficulty; label: string; sub: string }[] = [
   { id: 'easy', label: 'Easy', sub: 'No rotation' },
-  { id: 'moderate', label: 'Moderate', sub: '90° turns' },
+  { id: 'moderate', label: 'Moderate', sub: 'Quarter turns' },
   { id: 'hard', label: 'Hard', sub: 'Free spin' },
 ];
 const COUNTS = [25, 48, 96];
@@ -112,25 +113,6 @@ function useIsPhone() {
     return () => mq.removeEventListener('change', on);
   }, []);
   return phone;
-}
-
-const sectionLabel: CSSProperties = {
-  fontFamily: G2.fontCondensed,
-  fontWeight: 700,
-  fontSize: 12,
-  letterSpacing: '.12em',
-  textTransform: 'uppercase',
-  color: G2.textTertiary,
-};
-
-function optionStyle(on: boolean): CSSProperties {
-  return {
-    borderRadius: 10,
-    cursor: 'pointer',
-    background: on ? 'rgba(124,58,237,0.22)' : 'transparent',
-    border: `1px solid ${on ? GAME_ACCENT : G2.borderDefault}`,
-    color: '#fff',
-  };
 }
 
 export function Picker({ initial, resume, onResume, onStart, onOverview }: Props) {
@@ -181,610 +163,182 @@ export function Picker({ initial, resume, onResume, onStart, onOverview }: Props
     });
   };
 
-  const header = (
-    <header
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 16,
-        padding: isPhone
-          ? 'max(14px, env(safe-area-inset-top, 0px)) 16px 14px'
-          : '18px 32px',
-        borderBottom: `1px solid ${G2.borderSubtle}`,
-      }}
-    >
-      <button
-        type="button"
-        onClick={onOverview}
-        aria-label="Get2Puzzle overview"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 14,
-          border: 0,
-          background: 'transparent',
-          padding: 0,
-          cursor: 'pointer',
-          minHeight: 44,
-        }}
-      >
-        <img
-          src="/uploads/get2-logo.png"
-          alt="Get2"
-          style={{ height: isPhone ? 30 : 36, width: 'auto', display: 'block' }}
-        />
-        <span
-          style={{
-            fontFamily: G2.fontCondensed,
-            fontWeight: 700,
-            fontSize: 13,
-            letterSpacing: '.12em',
-            textTransform: 'uppercase',
-            color: '#A78BFA',
-          }}
-        >
-          Puzzle
-        </span>
-      </button>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-        {balance !== 0 && (
-          <span style={{ fontFamily: G2.fontMono, fontSize: 12, color: G2.textTertiary }}>
-            {isPhone ? '' : 'Wager balance '}
-            {formatMoney(balance)}
-          </span>
-        )}
-        {!isPhone && (
-          <button
-            type="button"
-            onClick={onOverview}
-            style={{
-              border: 0,
-              background: 'transparent',
-              color: G2.textSecondary,
-              fontSize: 13,
-              cursor: 'pointer',
-              minHeight: 44,
-            }}
-          >
-            About
-          </button>
-        )}
-      </div>
-    </header>
-  );
-
-  const resumeCard = resume && (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: 16,
-        padding: 12,
-        borderRadius: 14,
-        background: G2.bgPanel,
-        border: `1px solid ${GAME_ACCENT_BORDER}`,
-        flexWrap: 'wrap',
-      }}
-    >
-      <img
-        src={resume.thumb}
-        alt=""
-        style={{ width: 88, height: 60, objectFit: 'cover', borderRadius: 8, display: 'block' }}
-      />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 3, flex: '1 1 160px', minWidth: 0 }}>
-        <span style={{ fontSize: 15, fontWeight: 700, color: '#fff' }}>Continue {resume.title}</span>
-        <span style={{ fontFamily: G2.fontMono, fontSize: 12, color: G2.textTertiary }}>
-          {resume.summary}
-        </span>
-      </div>
-      <button
-        type="button"
-        onClick={onResume}
-        style={{
-          minHeight: 44,
-          padding: '0 20px',
-          borderRadius: 9999,
-          border: 0,
-          background: GAME_ACCENT_STRONG,
-          color: '#fff',
-          fontSize: 14,
-          fontWeight: 700,
-          cursor: 'pointer',
-          flex: isPhone ? '1 1 100%' : '0 0 auto',
-        }}
-      >
-        Continue
-      </button>
-    </div>
-  );
-
-  const tabs = (
-    <div
-      role="tablist"
-      aria-label="Puzzle type"
-      style={{
-        display: 'flex',
-        padding: 4,
-        gap: 4,
-        borderRadius: 9999,
-        border: `1px solid ${G2.borderDefault}`,
-        background: G2.bgPanel,
-        alignSelf: isPhone ? 'stretch' : 'auto',
-      }}
-    >
-      {(
-        [
-          ['static', 'Classic'],
-          ['video', 'Live'],
-        ] as const
-      ).map(([id, label]) => {
-        const on = mode === id;
-        return (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => switchMode(id)}
-            style={{
-              minHeight: 40,
-              padding: '0 22px',
-              flex: isPhone ? '1 1 0' : '0 0 auto',
-              border: 0,
-              borderRadius: 9999,
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
-              background: on ? GAME_ACCENT_STRONG : 'transparent',
-              color: on ? '#fff' : G2.textSecondary,
-            }}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const chips =
-    mode === 'static' ? (
-      <div
-        style={{
-          display: 'flex',
-          gap: 8,
-          flexWrap: isPhone ? 'nowrap' : 'wrap',
-          overflowX: isPhone ? 'auto' : 'visible',
-          margin: isPhone ? '0 -16px' : 0,
-          padding: isPhone ? '0 16px 2px' : 0,
-        }}
-      >
-        {(['all', ...CATEGORIES] as const).map((c) => {
-          const on = category === c;
-          return (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={on}
-              onClick={() => setCategory(c)}
-              style={{
-                minHeight: 36,
-                padding: '0 14px',
-                borderRadius: 9999,
-                fontSize: 13,
-                fontWeight: on ? 600 : 500,
-                cursor: 'pointer',
-                whiteSpace: 'nowrap',
-                background: on ? 'rgba(139,92,246,0.16)' : 'transparent',
-                color: on ? '#C4B5FD' : G2.textSecondary,
-                border: `1px solid ${on ? GAME_ACCENT_BORDER : G2.borderDefault}`,
-              }}
-            >
-              {c === 'all' ? 'All' : CATEGORY_SHORT[c]}
-            </button>
-          );
-        })}
-      </div>
-    ) : (
-      <p style={{ margin: 0, fontSize: 13.5, color: G2.textSecondary }}>
-        Every piece is a sliver of a looping video — the picture keeps moving while you solve it.
-      </p>
-    );
-
-  const grid = (
-    <div
-      style={{
-        display: 'grid',
-        gridTemplateColumns: isPhone
-          ? 'repeat(2, minmax(0, 1fr))'
-          : 'repeat(auto-fill, minmax(200px, 1fr))',
-        gap: isPhone ? 12 : 18,
-      }}
-    >
-      {tiles.map((t) => {
-        const on = t.id === selected.id;
-        const best = bestTimeForConfig(t.contentType, t.src, difficulty, pieceCount);
-        return (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={on}
-            onClick={() => setSelectedId(t.id)}
-            onDoubleClick={() => {
-              setSelectedId(t.id);
-              if (!isPhone) setTimeout(start, 0);
-            }}
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              padding: 0,
-              textAlign: 'left',
-              background: 'transparent',
-              border: 0,
-              cursor: 'pointer',
-              color: 'inherit',
-            }}
-          >
-            <span
-              style={{
-                position: 'relative',
-                display: 'block',
-                width: '100%',
-                aspectRatio: '7 / 5',
-                borderRadius: 12,
-                overflow: 'hidden',
-                boxSizing: 'border-box',
-                background: '#15161a',
-              }}
-            >
-              {t.contentType === 'video' ? (
-                <LiveVideo src={t.src} poster={t.thumb} style={{ width: '100%', height: '100%' }} />
-              ) : (
-                <img
-                  src={t.thumb}
-                  alt=""
-                  loading="lazy"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-              )}
-              {/* selection ring sits above the image/video */}
-              <span
-                aria-hidden="true"
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  borderRadius: 12,
-                  boxShadow: on ? `inset 0 0 0 2px ${GAME_ACCENT}` : 'none',
-                  pointerEvents: 'none',
-                  zIndex: 1,
-                }}
-              />
-              {t.contentType === 'video' && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    zIndex: 2,
-                    top: 8,
-                    left: 8,
-                    padding: '3px 8px',
-                    borderRadius: 9999,
-                    background: 'rgba(5,5,6,0.72)',
-                    fontFamily: G2.fontMono,
-                    fontSize: 10.5,
-                    fontWeight: 700,
-                    letterSpacing: '.08em',
-                    color: '#fff',
-                  }}
-                >
-                  ● LIVE
-                </span>
-              )}
-              {best != null && (
-                <span
-                  style={{
-                    position: 'absolute',
-                    zIndex: 2,
-                    bottom: 8,
-                    right: 8,
-                    padding: '3px 8px',
-                    borderRadius: 9999,
-                    background: 'rgba(5,5,6,0.72)',
-                    fontFamily: G2.fontMono,
-                    fontSize: 10.5,
-                    color: G2.textBody,
-                  }}
-                >
-                  Best {fmt(best)}
-                </span>
-              )}
-            </span>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <span
-                style={{
-                  fontFamily: G2.fontCondensed,
-                  fontWeight: 700,
-                  fontSize: 11,
-                  letterSpacing: '.12em',
-                  textTransform: 'uppercase',
-                  color: G2.textTertiary,
-                }}
-              >
-                {t.contentType === 'video' ? 'Live' : CATEGORY_SHORT[t.category as Category]}
-              </span>
-              <span style={{ fontSize: isPhone ? 14 : 15, fontWeight: 600, color: '#fff' }}>
-                {t.name}
-              </span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
-  const startButton = (
-    <button
-      type="button"
-      onClick={start}
-      style={{
-        minHeight: 52,
-        width: '100%',
-        borderRadius: 9999,
-        border: 0,
-        background: G2.blue,
-        color: '#fff',
-        fontSize: 13,
-        fontWeight: 700,
-        letterSpacing: '.12em',
-        textTransform: 'uppercase',
-        cursor: 'pointer',
-      }}
-    >
-      Start puzzle
-    </button>
-  );
-
   const setup = (
-    <aside
-      aria-label="Puzzle setup"
-      style={{
-        boxSizing: 'border-box',
-        padding: isPhone ? 18 : 24,
-        borderRadius: 14,
-        background: G2.bgPanel,
-        border: `1px solid ${G2.borderSubtle}`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 22,
-        ...(isPhone
-          ? {}
-          : {
-              position: 'sticky' as const,
-              top: 24,
-              flex: '0 0 360px',
-              alignSelf: 'flex-start',
-            }),
-      }}
-    >
-      {!isPhone &&
-        (selected.contentType === 'video' ? (
-          <LiveVideo
-            src={selected.src}
-            poster={selected.thumb}
-            style={{ width: '100%', aspectRatio: '7 / 5', borderRadius: 10 }}
-          />
-        ) : (
-          <img
-            src={selected.thumb}
-            alt={selected.name}
-            style={{ width: '100%', aspectRatio: '7 / 5', objectFit: 'cover', borderRadius: 10, display: 'block' }}
-          />
+    <aside className="setup" aria-label="Puzzle setup">
+      <CutPreview
+        src={selected.src}
+        poster={selected.thumb}
+        video={selected.contentType === 'video'}
+        name={selected.name}
+        pieceCount={pieceCount}
+        difficulty={difficulty}
+      />
+      <div className="setup__name">
+        <h2>{selected.name}</h2>
+        <p>{selectedBest != null ? `Your best here: ${fmt(selectedBest)}` : 'Not solved at this setup yet'}</p>
+      </div>
+
+      <fieldset className="choice">
+        <legend>Difficulty</legend>
+        {TIERS.map((t) => (
+          <button key={t.id} type="button" className="pill" aria-pressed={difficulty === t.id} onClick={() => setDifficulty(t.id)}>
+            {t.label}
+            <small>{t.sub}</small>
+          </button>
         ))}
-      {!isPhone && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontFamily: G2.fontDisplay, fontWeight: 800, fontSize: 22, color: '#fff' }}>
-            {selected.name}
-          </span>
-          <span style={{ fontFamily: G2.fontMono, fontSize: 12, color: G2.textTertiary }}>
-            {selectedBest != null ? `Your best here: ${fmt(selectedBest)}` : 'Not solved at this setup yet'}
-          </span>
-        </div>
-      )}
+      </fieldset>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={sectionLabel}>Difficulty</span>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {TIERS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              aria-pressed={difficulty === t.id}
-              onClick={() => setDifficulty(t.id)}
-              style={{
-                ...optionStyle(difficulty === t.id),
-                minHeight: 60,
-                padding: '8px 6px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 3,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <span style={{ fontSize: 14, fontWeight: 700 }}>{t.label}</span>
-              <span style={{ fontSize: 11, color: G2.textSecondary }}>{t.sub}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <span style={sectionLabel}>Pieces</span>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-          {COUNTS.map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={pieceCount === n}
-              onClick={() => setPieceCount(n)}
-              style={{ ...optionStyle(pieceCount === n), minHeight: 44, fontSize: 14, fontWeight: 700 }}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
+      <fieldset className="choice">
+        <legend>Pieces</legend>
+        {COUNTS.map((n) => (
+          <button key={n} type="button" className="pill" aria-pressed={pieceCount === n} onClick={() => setPieceCount(n)}>
+            {n}
+          </button>
+        ))}
         {isPhone && pieceCount === 96 && (
-          <span style={{ fontSize: 12, color: G2.textTertiary }}>
-            96 pieces get very small on a phone — 25 or 48 plays best here.
-          </span>
+          <p className="choice__note">96 pieces get very small on a phone. 25 or 48 plays best here.</p>
         )}
-      </div>
+      </fieldset>
 
-      <label
-        style={{
-          display: 'flex',
-          gap: 14,
-          alignItems: 'flex-start',
-          padding: 14,
-          borderRadius: 10,
-          border: `1px solid ${wager ? GAME_ACCENT : G2.borderDefault}`,
-          background: wager ? GAME_ACCENT_SOFT : 'transparent',
-          cursor: 'pointer',
-        }}
-      >
-        <input
-          type="checkbox"
-          checked={wager}
-          onChange={() => setWager((w) => !w)}
-          style={{ width: 20, height: 20, margin: '2px 0 0', accentColor: GAME_ACCENT_STRONG, flexShrink: 0 }}
-        />
-        <span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#fff' }}>
-            Wager ${WAGER_STAKE} on this one
-          </span>
-          <span style={{ fontSize: 12.5, lineHeight: 1.5, color: G2.textSecondary }}>
-            Your ${WAGER_STAKE} is matched into a $10 pot that shrinks as you play. Beat {fmt(par)} to
-            come out ahead. Play money only.
+      <label className="stake">
+        <input type="checkbox" name="wager" checked={wager} onChange={() => setWager((w) => !w)} />
+        <span>
+          <strong>Wager ${WAGER_STAKE} on this one</strong>
+          <span>
+            Your ${WAGER_STAKE} is matched into a $10 pot that shrinks as you play. Beat {fmt(par)} to come out
+            ahead. Play money only.
           </span>
         </span>
       </label>
 
-      {!isPhone && startButton}
+      {!isPhone && (
+        <button type="button" className="btn btn--primary btn--wide" onClick={start}>
+          Start puzzle
+        </button>
+      )}
     </aside>
   );
 
-  if (isPhone) {
-    return (
-      <div style={{ minHeight: '100dvh', background: G2.bgPage, color: G2.textBody, fontFamily: G2.fontBody }}>
-        {header}
-        <main style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '18px 16px 120px' }}>
-          {resumeCard}
-          <h1 style={{ margin: 0, fontFamily: G2.fontDisplay, fontWeight: 800, fontSize: 26, color: '#fff' }}>
-            Pick a puzzle
-          </h1>
-          {tabs}
-          {chips}
-          {grid}
-          {setup}
-        </main>
-        <div
-          style={{
-            position: 'fixed',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 50,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            padding: '12px 16px max(14px, env(safe-area-inset-bottom, 0px))',
-            background: 'rgba(5,5,6,0.94)',
-            borderTop: `1px solid ${G2.borderDefault}`,
-            backdropFilter: 'blur(8px)',
-          }}
-        >
-          <img
-            src={selected.thumb}
-            alt=""
-            style={{ width: 52, height: 38, objectFit: 'cover', borderRadius: 6, flexShrink: 0 }}
-          />
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, flex: '1 1 auto' }}>
-            <span
-              style={{
-                fontSize: 14,
-                fontWeight: 700,
-                color: '#fff',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {selected.name}
-            </span>
-            <span style={{ fontFamily: G2.fontMono, fontSize: 11, color: G2.textTertiary }}>
-              {TIERS.find((t) => t.id === difficulty)!.label} · {pieceCount}
-              {wager ? ' · $5 wager' : ''}
-            </span>
+  return (
+    <div className="picker">
+      <header className="topbar">
+        <Torn seed={11} sides="bottom" depth={10} className="" />
+        <div className="container">
+          <button type="button" className="picker__home" onClick={onOverview} aria-label="About Get2Puzzle">
+            <Wordmark />
+          </button>
+          <div className="picker__aside">
+            {balance !== 0 && (
+              <span className="picker__balance">
+                {isPhone ? '' : 'Wager balance '}
+                {formatMoney(balance)}
+              </span>
+            )}
+            <button type="button" className="text-btn" onClick={onOverview}>
+              About Get2Puzzle
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={start}
-            style={{
-              minHeight: 48,
-              padding: '0 22px',
-              borderRadius: 9999,
-              border: 0,
-              background: G2.blue,
-              color: '#fff',
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: '.1em',
-              textTransform: 'uppercase',
-              cursor: 'pointer',
-              flexShrink: 0,
-            }}
-          >
+        </div>
+      </header>
+
+      <div className="container picker__body">
+        <main>
+          {resume && (
+            <section className="resume" aria-label="Puzzle in progress">
+              <img src={resume.thumb} alt="" width={600} height={335} />
+              <div>
+                <h2>{resume.title}</h2>
+                <p>{resume.summary}</p>
+              </div>
+              <button type="button" className="btn" onClick={onResume}>
+                Continue
+              </button>
+            </section>
+          )}
+          <div className="picker__head">
+            <h1>Pick a puzzle</h1>
+            <div className="pills" role="tablist" aria-label="Puzzle type">
+              {(
+                [
+                  ['static', 'Classic'],
+                  ['video', 'Live'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  className="pill"
+                  aria-selected={mode === id}
+                  onClick={() => switchMode(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {mode === 'static' ? (
+            <div className="filters" role="group" aria-label="Category">
+              {(['all', ...CATEGORIES] as const).map((c) => (
+                <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
+                  {c === 'all' ? 'All' : CATEGORY_SHORT[c]}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="picker__live">
+              Every piece is a sliver of a looping video. The picture keeps moving while you solve it.
+            </p>
+          )}
+          <div className="tiles">
+            {tiles.map((t) => {
+              const on = t.id === selected.id;
+              const best = bestTimeForConfig(t.contentType, t.src, difficulty, pieceCount);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  className="tile"
+                  aria-pressed={on}
+                  onClick={() => setSelectedId(t.id)}
+                  onDoubleClick={() => {
+                    setSelectedId(t.id);
+                    if (!isPhone) setTimeout(start, 0);
+                  }}
+                >
+                  <span className="tile__picture">
+                    {t.contentType === 'video' ? (
+                      <LiveVideo src={t.src} poster={t.thumb} />
+                    ) : (
+                      <img src={t.thumb} alt="" loading="lazy" width={600} height={335} />
+                    )}
+                  </span>
+                  <span className="tile__name">{t.name}</span>
+                  {best != null && <span className="tile__best">Best {fmt(best)}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {isPhone && setup}
+        </main>
+        {!isPhone && setup}
+      </div>
+
+      {isPhone && (
+        <div className="startbar">
+          <img src={selected.thumb} alt="" width={600} height={335} />
+          <p>
+            <strong>{selected.name}</strong>
+            <span>
+              {TIERS.find((t) => t.id === difficulty)!.label}, {pieceCount} pieces
+              {wager ? ', $5 wager' : ''}
+            </span>
+          </p>
+          <button type="button" className="btn btn--primary" onClick={start}>
             Start
           </button>
         </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ minHeight: '100vh', background: G2.bgPage, color: G2.textBody, fontFamily: G2.fontBody }}>
-      {header}
-      <div
-        style={{
-          display: 'flex',
-          gap: 32,
-          padding: '32px',
-          maxWidth: 1440,
-          margin: '0 auto',
-          boxSizing: 'border-box',
-        }}
-      >
-        <main style={{ flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 22 }}>
-          {resumeCard}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'flex-end',
-              justifyContent: 'space-between',
-              gap: 16,
-              flexWrap: 'wrap',
-            }}
-          >
-            <h1 style={{ margin: 0, fontFamily: G2.fontDisplay, fontWeight: 800, fontSize: 32, color: '#fff' }}>
-              Pick a puzzle
-            </h1>
-            {tabs}
-          </div>
-          {chips}
-          {grid}
-        </main>
-        {setup}
-      </div>
+      )}
     </div>
   );
 }

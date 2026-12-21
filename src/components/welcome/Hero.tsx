@@ -1,447 +1,306 @@
 /**
- * Marketing hero.
+ * The overview's hero: a real, playable Live puzzle. The picture is a looping
+ * video, three of its twenty pieces are lying on the table the wrong way up,
+ * and each tap turns one a quarter turn. The moment a piece is upright it
+ * drops home. The footage keeps running inside the loose pieces too, which is
+ * exactly what a Live puzzle does in the game.
  *
- * A real, playing `<video>` (murmuration.mp4) is the full-bleed backdrop. Over
- * it, the full 48-piece grid ("6 rows × 8 cols" — the real game's default
- * preset, `generateGeometry(6, 8, 'moderate')`) runs one continuous loop: they
- * start solved in their own holes → scatter out to the opposite side of the
- * frame (staggered) → hold → fly all the way back across, rotating home
- * through 90° steps with a spring bounce → re-solved → a centred block of
- * pieces spins through one extra, more exaggerated 360° flourish → loop.
- * Because every piece is at its hole, rotation a clean multiple of 360°, scale
- * 1 at both ends of the loop, the wrap is seamless — no jump. See
- * `heroAnim.ts` for the timeline; piece shapes/placement come from the same
- * `generateGeometry` the real playable game uses, stretched to fill the hero.
- *
- * Every piece shows a *live* sliver of that same video, sampled from the
- * current frame and cropped to exactly where the piece lands, so a gathered
- * piece blends seamlessly into the backdrop. Rather than mount 48 `<video>`
- * elements (which would drift out of sync), the clip is decoded once in the
- * backdrop `<video>` and every piece is drawn from it onto a single `<canvas>`
- * each frame — the technique the in-game Live mode uses. One decoder, all
- * pieces frame-locked to the backdrop.
- *
- * Headline "Puzzles that move." + a Start Playing CTA sit above every piece at
- * all times.
+ * Everything is drawn on one canvas from one <video>; the loose pieces are
+ * real buttons laid over it, so it plays from a keyboard.
  */
-import { Component } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MURMURATION_POSTER_SRC, MURMURATION_VIDEO_SRC } from '../../content/library';
-import { ACCENT } from '../../game/constants';
-import {
-  getHeroGridDefs,
-  heroGridPieceAt,
-  heroGridSlotVisibleAt,
-  HERO_GRID_HOLD1_END,
-  HERO_GRID_SCATTER_END,
-  HERO_GRID_GATHER_START,
-  HERO_GRID_GATHER_END,
-  HERO_GRID_FLOURISH_START,
-  HERO_GRID_FLOURISH_END,
-  HERO_GRID_STEP_MS,
-  HERO_GRID_TOTAL,
-  type HeroGridPieceDef,
-} from './heroAnim';
+import { cutBoard, fitCanvas, paintCut, readInk, type Ink, type LooseView } from '../../cut/cut';
+import { PauseButton, prefersStill, useMotion } from '../../cut/motion';
 
-interface Props {
-  onStart: () => void;
+const ROWS = 4;
+const COLS = 5;
+
+/** The three loose pieces: which, where they lie (centre, as a fraction of the
+ * board) and how many quarter turns they are from upright. */
+const LOOSE = [
+  { id: '1-1', wide: [-0.07, 0.82], narrow: [0.17, 1.2], turns: 1 },
+  { id: '2-3', wide: [0.2, 1.06], narrow: [0.5, 1.24], turns: 2 },
+  { id: '0-3', wide: [0.985, 0.74], narrow: [0.83, 1.19], turns: 3 },
+] as const;
+
+interface Anim {
+  cx: number;
+  cy: number;
+  rot: number;
+  lift: number;
 }
-interface State {
-  heroW: number;
-  heroH: number;
-  elapsed: number;
+interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  narrow: boolean;
 }
 
-const GESTURES = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
+export function Hero({ onStart }: { onStart: () => void }) {
+  const { moving } = useMotion();
+  const section = useRef<HTMLElement>(null);
+  const boardEl = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const poster = useRef<HTMLImageElement | null>(null);
+  const pieceBtns = useRef<(HTMLButtonElement | null)[]>([]);
 
-export class Hero extends Component<Props, State> {
-  private raf?: number;
-  private start?: number;
-  private sectionEl: HTMLElement | null = null;
-  private bgVideoEl: HTMLVideoElement | null = null;
-  private canvasEl: HTMLCanvasElement | null = null;
-  private measureScheduled = false;
-  private resizeObs?: ResizeObserver;
-  private pathCache = new Map<string, Path2D>();
+  const [box, setBox] = useState<Box | null>(null);
+  const [turns, setTurns] = useState<number[]>(() => LOOSE.map((l) => l.turns));
+  const [home, setHome] = useState<boolean[]>(() => LOOSE.map(() => false));
+  const [focused, setFocused] = useState<number | null>(null);
+  const solved = home.every(Boolean);
 
-  state: State = { heroW: 1440, heroH: 810, elapsed: 0 };
+  const cut = useMemo(
+    () => (box ? cutBoard(ROWS, COLS, box.w, box.h, 41) : null),
+    [box?.w, box?.h], // eslint-disable-line react-hooks/exhaustive-deps
+  );
 
-  componentDidMount() {
-    this.raf = requestAnimationFrame(this.tick);
-    // muted autoplay is normally allowed, but nudge it — and retry on the first
-    // real interaction if the browser withheld it.
-    this.tryPlay();
-    window.setTimeout(this.tryPlay, 300);
-    for (const e of GESTURES)
-      window.addEventListener(e, this.tryPlay, { passive: true });
-    document.addEventListener('visibilitychange', this.tryPlay);
+  // live values the draw loop reads without re-subscribing
+  const anim = useRef<Anim[]>([]);
+  const live = useRef({ turns, home, focused, moving, cutAlpha: 1 });
+  live.current = { ...live.current, turns, home, focused, moving };
 
-    // dev-only hook so tooling can inspect / drive the animation model for
-    // timing verification (tree-shaken from production builds).
-    if (import.meta.env.DEV) {
-      (window as unknown as { __heroDebug?: unknown }).__heroDebug = {
-        defs: () => getHeroGridDefs(this.state.heroW, this.state.heroH),
-        pieceAt: heroGridPieceAt,
-        slotVisibleAt: heroGridSlotVisibleAt,
-        T: {
-          HERO_GRID_HOLD1_END,
-          HERO_GRID_SCATTER_END,
-          HERO_GRID_GATHER_START,
-          HERO_GRID_GATHER_END,
-          HERO_GRID_FLOURISH_START,
-          HERO_GRID_FLOURISH_END,
-          HERO_GRID_STEP_MS,
-          HERO_GRID_TOTAL,
-        },
-      };
-    }
-  }
-
-  componentWillUnmount() {
-    cancelAnimationFrame(this.raf ?? 0);
-    this.resizeObs?.disconnect();
-    for (const e of GESTURES) window.removeEventListener(e, this.tryPlay);
-    document.removeEventListener('visibilitychange', this.tryPlay);
-  }
-
-  private tryPlay = () => {
-    const v = this.bgVideoEl;
-    if (v && v.paused && !document.hidden) v.play().catch(() => {});
-  };
-
-  private setSectionRef = (el: HTMLElement | null) => {
-    if (el && el !== this.sectionEl) {
-      this.sectionEl = el;
-      this.resizeObs?.disconnect();
-      this.resizeObs = new ResizeObserver(() => this.measure());
-      this.resizeObs.observe(el);
-      this.measure();
-    } else if (!el) {
-      this.sectionEl = null;
-    }
-  };
-
-  private setBgVideoRef = (el: HTMLVideoElement | null) => {
-    this.bgVideoEl = el;
-    if (el) {
-      el.muted = true;
-      el.loop = true;
-      el.playsInline = true;
-      if (!el.src) el.src = MURMURATION_VIDEO_SRC;
-      el.play().catch(() => {});
-    }
-  };
-
-  private setCanvasRef = (el: HTMLCanvasElement | null) => {
-    this.canvasEl = el;
-  };
-
-  private measure = () => {
-    if (this.measureScheduled) return;
-    this.measureScheduled = true;
-    requestAnimationFrame(() => {
-      this.measureScheduled = false;
-      if (!this.sectionEl) return;
-      const w = this.sectionEl.clientWidth;
-      const h = this.sectionEl.clientHeight;
-      if (!w || !h) return;
-      if (
-        Math.abs(w - this.state.heroW) > 1 ||
-        Math.abs(h - this.state.heroH) > 1
-      )
-        this.setState({ heroW: w, heroH: h });
-    });
-  };
-
-  private tick = (now: number) => {
-    if (!this.start) this.start = now;
-    const elapsed = (now - this.start) % HERO_GRID_TOTAL;
-    this.setState({ elapsed });
-    this.drawPieces(elapsed);
-    this.raf = requestAnimationFrame(this.tick);
-  };
-
-  private pathFor(d: string): Path2D {
-    let p = this.pathCache.get(d);
-    if (!p) {
-      p = new Path2D(d);
-      this.pathCache.set(d, p);
-    }
-    return p;
-  }
-
-  /** Draw every visible piece as a clipped, transformed slice of the backdrop
-   * video's current frame. Cover-fit matches the backdrop `<video>`'s
-   * `object-fit: cover`, so a landed piece is pixel-aligned with the backdrop. */
-  private drawPieces(elapsed: number) {
-    const canvas = this.canvasEl;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const { heroW, heroH } = this.state;
-    ctx.clearRect(0, 0, heroW, heroH);
-
-    const v = this.bgVideoEl;
-    const ready = !!v && v.readyState >= 2 && v.videoWidth > 0;
-    let coverScale = 1;
-    let offX = 0;
-    let offY = 0;
-    if (ready && v) {
-      coverScale = Math.max(heroW / v.videoWidth, heroH / v.videoHeight);
-      offX = (v.videoWidth * coverScale - heroW) / 2;
-      offY = (v.videoHeight * coverScale - heroH) / 2;
-    }
-
-    const defs = getHeroGridDefs(heroW, heroH);
-    const M = 160; // generous margin for rotation/scale bbox growth
-    for (const def of defs) {
-      const p = heroGridPieceAt(def, elapsed);
-      if (!p.visible) continue;
-      // skip pieces flung fully off the canvas (scattered / mid-flight)
-      if (
-        p.left + p.w < -M ||
-        p.top + p.h < -M ||
-        p.left > heroW + M ||
-        p.top > heroH + M
-      )
-        continue;
-      const path = this.pathFor(p.clip);
-      const xform = () => {
-        ctx.translate(p.left + p.w / 2, p.top + p.h / 2);
-        ctx.rotate((p.rot * Math.PI) / 180);
-        ctx.scale(p.scale, p.scale);
-        ctx.translate(-p.w / 2, -p.h / 2);
-      };
-
-      // pass 1 — cast the soft photo-cutout drop shadow. `clip()` would also
-      // clip the shadow away, so fill the shape (hidden under pass 2) with the
-      // filter on and no clip.
-      ctx.save();
-      xform();
-      ctx.filter = 'drop-shadow(0 8px 16px rgba(0,0,0,0.6))';
-      ctx.fillStyle = '#000';
-      ctx.fill(path);
-      ctx.restore();
-
-      // pass 2 — the live video slice, clipped to the piece shape
-      ctx.save();
-      xform();
-      ctx.clip(path);
-      if (ready && v) {
-        // source rect in video pixels for the display-space window at the slot
-        const sx = (offX + p.slotLeft) / coverScale;
-        const sy = (offY + p.slotTop) / coverScale;
-        const sw = p.w / coverScale;
-        const sh = p.h / coverScale;
-        try {
-          ctx.drawImage(v, sx, sy, sw, sh, 0, 0, p.w, p.h);
-        } catch {
-          /* frame not decodable yet */
-        }
-      } else {
-        ctx.fillStyle = '#0a1a30';
-        ctx.fillRect(0, 0, p.w, p.h);
-      }
-      ctx.restore();
-    }
-  }
-
-  render() {
-    const { heroW, heroH, elapsed } = this.state;
-    const defs = getHeroGridDefs(heroW, heroH);
-
-    return (
-      <section
-        ref={this.setSectionRef}
-        style={{
-          position: 'relative',
-          height: '100vh',
-          minHeight: 640,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        {/* live backdrop */}
-        <video
-          ref={this.setBgVideoRef}
-          src={MURMURATION_VIDEO_SRC}
-          poster={MURMURATION_POSTER_SRC}
-          muted
-          loop
-          autoPlay
-          playsInline
-          preload="auto"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: 0.5,
-          }}
-        />
-        <div
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background:
-              'linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.55) 55%,rgba(0,0,0,.9) 100%)',
-          }}
-        />
-
-        {/* piece layer: slot outlines (DOM) + pieces (canvas) */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: 0,
-            width: heroW,
-            height: heroH,
-            zIndex: 1,
-          }}
-        >
-          {defs.map((def, i) => (
-            <HeroSlot
-              key={`s${i}`}
-              def={def}
-              visible={heroGridSlotVisibleAt(def, elapsed)}
-            />
-          ))}
-          <canvas
-            ref={this.setCanvasRef}
-            width={Math.max(1, Math.round(heroW))}
-            height={Math.max(1, Math.round(heroH))}
-            style={{
-              position: 'absolute',
-              left: 0,
-              top: 0,
-              width: heroW,
-              height: heroH,
-              pointerEvents: 'none',
-            }}
-          />
-        </div>
-
-        {/* headline + CTA — always above pieces */}
-        <div
-          style={{
-            position: 'relative',
-            zIndex: 2,
-            textAlign: 'center',
-            paddingLeft: 'max(24px, env(safe-area-inset-left, 0px))',
-            paddingRight: 'max(24px, env(safe-area-inset-right, 0px))',
-          }}
-        >
-          <div
-            className="font-display"
-            style={{
-              fontSize: 'clamp(46px,9vw,116px)',
-              lineHeight: 0.95,
-              letterSpacing: '-.01em',
-              marginBottom: 30,
-              animation: 'heroHeadlineIn 1.1s cubic-bezier(.2,.9,.3,1.1)',
-            }}
-          >
-            <span style={{ fontWeight: 400, color: '#fff' }}>Puzzles that</span>
-            <br />
-            <span
-              style={{
-                fontWeight: 800,
-                color: ACCENT,
-                backgroundImage: 'linear-gradient(100deg,#0041cc,#3d7bff)',
-                backgroundSize: '220% 100%',
-                WebkitBackgroundClip: 'text',
-                backgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
-                display: 'inline-block',
-                animation: 'heroMoveAmbient 9s ease-in-out infinite',
-              }}
-            >
-              move.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={this.props.onStart}
-            style={{
-              display: 'inline-block',
-              background: 'rgba(0,82,255,.08)',
-              backdropFilter: 'blur(6px)',
-              color: '#fff',
-              fontSize: 14,
-              fontWeight: 600,
-              letterSpacing: '.14em',
-              textTransform: 'uppercase',
-              padding: '16px 40px',
-              borderRadius: 100,
-              border: `1px solid ${ACCENT}`,
-              cursor: 'pointer',
-              animation: 'heroCopyIn .6s cubic-bezier(.22,1,.36,1) .35s backwards',
-            }}
-          >
-            Start Playing
-          </button>
-        </div>
-
-        <div
-          style={{
-            position: 'absolute',
-            bottom: 28,
-            left: '50%',
-            transform: 'translateX(-50%)',
-            fontSize: 11,
-            color: 'rgba(255,255,255,.5)',
-            letterSpacing: '.08em',
-            textTransform: 'uppercase',
-            zIndex: 2,
-          }}
-        >
-          Scroll
-        </div>
-      </section>
+  const measure = useCallback(() => {
+    const s = section.current?.getBoundingClientRect();
+    const b = boardEl.current?.getBoundingClientRect();
+    if (!s || !b || !b.width) return;
+    const next = {
+      x: Math.round(b.left - s.left),
+      y: Math.round(b.top - s.top),
+      w: Math.round(b.width),
+      h: Math.round(b.height),
+      narrow: window.innerWidth < 960,
+    };
+    setBox((prev) =>
+      prev && (Object.keys(next) as (keyof Box)[]).every((k) => prev[k] === next[k]) ? prev : next,
     );
-  }
-}
+  }, []);
 
-function HeroSlot({ def, visible }: { def: HeroGridPieceDef; visible: boolean }) {
-  if (!visible) return null;
+  useEffect(() => {
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (section.current) ro.observe(section.current);
+    if (boardEl.current) ro.observe(boardEl.current);
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, [measure]);
+
+  useEffect(() => {
+    const img = new Image();
+    img.src = MURMURATION_POSTER_SRC;
+    poster.current = img;
+  }, []);
+
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    const el = section.current;
+    let seen = true;
+    const sync = () => {
+      if (moving && seen) void v.play().catch(() => {});
+      else v.pause();
+    };
+    sync();
+    const io = new IntersectionObserver(([e]) => {
+      seen = e.isIntersecting;
+      sync();
+    });
+    if (el) io.observe(el);
+    // browsers that withheld autoplay get another try on the first gesture
+    window.addEventListener('pointerdown', sync, { once: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener('pointerdown', sync);
+    };
+  }, [moving]);
+
+  // a piece that is upright goes home shortly after its last turn lands
+  useEffect(() => {
+    const ready = turns.findIndex((t, i) => t === 0 && !home[i]);
+    if (ready < 0) return;
+    const to = window.setTimeout(() => {
+      setHome((h) => h.map((v, i) => v || i === ready));
+      if (document.activeElement === pieceBtns.current[ready]) {
+        const next = home.findIndex((v, i) => !v && i !== ready);
+        pieceBtns.current[next]?.focus();
+      }
+    }, prefersStill() ? 0 : 260);
+    return () => clearTimeout(to);
+  }, [turns, home]);
+
+  useEffect(() => {
+    if (!cut || !box) return;
+    const c = canvas.current;
+    const ctx = c?.getContext('2d');
+    const el = section.current;
+    if (!c || !ctx || !el) return;
+    let ink: Ink = readInk();
+    const still = prefersStill();
+    const pieces = LOOSE.map((l) => cut.pieces.find((p) => p.id === l.id)!);
+    const rest = (i: number) => {
+      const at = box.narrow ? LOOSE[i].narrow : LOOSE[i].wide;
+      return { cx: at[0] * cut.w, cy: at[1] * cut.h };
+    };
+    const homeAt = (i: number) => ({
+      cx: pieces[i].x + pieces[i].w / 2,
+      cy: pieces[i].y + pieces[i].h / 2,
+    });
+    const target = (i: number): Anim => {
+      const s = live.current;
+      const at = s.home[i] ? homeAt(i) : rest(i);
+      return { ...at, rot: -s.turns[i] * 90, lift: s.focused === i && !s.home[i] ? 0.6 : 0 };
+    };
+    // the opening move: the pieces start in the picture and come loose
+    if (!anim.current.length) {
+      anim.current = LOOSE.map((_, i) => (still ? target(i) : { ...homeAt(i), rot: 0, lift: 0 }));
+    } else {
+      anim.current = LOOSE.map((_, i) => target(i));
+    }
+
+    let raf = 0;
+    let last = 0;
+    let lastPaint = 0;
+    let visible = true;
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      last = now;
+      if (!visible) return;
+      let busy = false;
+      anim.current.forEach((a, i) => {
+        const t = target(i);
+        const ease = still ? 1 : 1 - Math.exp(-dt * (live.current.home[i] ? 11 : 8));
+        const turn = still ? 1 : 1 - Math.exp(-dt * 13);
+        const far = Math.hypot(t.cx - a.cx, t.cy - a.cy);
+        if (far > 0.4 || Math.abs(t.rot - a.rot) > 0.3 || Math.abs(t.lift - a.lift) > 0.02) busy = true;
+        a.cx += (t.cx - a.cx) * ease;
+        a.cy += (t.cy - a.cy) * ease;
+        a.rot += (t.rot - a.rot) * turn;
+        // held higher the further it still has to travel
+        a.lift += (Math.max(t.lift, Math.min(1, far / 90)) - a.lift) * ease;
+      });
+      const allIn = live.current.home.every(Boolean) && !busy;
+      const ca = live.current.cutAlpha;
+      const nextCa = ca + ((allIn ? 0 : 1) - ca) * (still ? 1 : 1 - Math.exp(-dt * 3));
+      live.current.cutAlpha = nextCa;
+      if (!busy && Math.abs(nextCa - ca) < 0.002 && now - lastPaint < (live.current.moving ? 32 : 400)) return;
+      lastPaint = now;
+
+      const r = el.getBoundingClientRect();
+      const dpr = fitCanvas(c, r.width, r.height);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, r.width, r.height);
+      ctx.translate(box.x, box.y);
+      const loose: LooseView[] = [];
+      anim.current.forEach((a, i) => {
+        const h = homeAt(i);
+        const seated = live.current.home[i] && Math.hypot(h.cx - a.cx, h.cy - a.cy) < 1;
+        if (!seated) loose.push({ piece: pieces[i], ...a, active: live.current.focused === i });
+      });
+      loose.sort((a, b) => a.lift - b.lift);
+      paintCut(ctx, cut, [video.current, poster.current], loose, ink, {
+        cutAlpha: nextCa,
+        focus: [0.6, 0.35],
+      });
+    };
+    raf = requestAnimationFrame(frame);
+    const io = new IntersectionObserver(([e]) => (visible = e.isIntersecting));
+    io.observe(el);
+    const recolour = () => (ink = readInk());
+    window.addEventListener('resize', recolour);
+    return () => {
+      cancelAnimationFrame(raf);
+      io.disconnect();
+      window.removeEventListener('resize', recolour);
+    };
+  }, [cut, box]);
+
+  const turn = (i: number) => {
+    if (home[i] || turns[i] === 0) return;
+    setTurns((t) => t.map((v, j) => (j === i ? v - 1 : v)));
+  };
+
+  const breakUp = () => {
+    setHome(LOOSE.map(() => false));
+    setTurns(LOOSE.map((l) => l.turns));
+  };
+
+  const left = home.filter((h) => !h).length;
+  const words = ['', 'One loose piece', 'Two loose pieces', 'Three loose pieces'];
+
   return (
-    <>
-      <div
-        style={{
-          position: 'absolute',
-          left: def.slot.left,
-          top: def.slot.top,
-          width: def.w,
-          height: def.h,
-          clipPath: `path('${def.clip}')`,
-          WebkitClipPath: `path('${def.clip}')`,
-          background: '#050608',
-        }}
+    <section className="hero" ref={section} aria-labelledby="hero-title">
+      <canvas ref={canvas} className="hero__canvas" aria-hidden="true" />
+      <video
+        ref={video}
+        className="visually-hidden"
+        src={MURMURATION_VIDEO_SRC}
+        poster={MURMURATION_POSTER_SRC}
+        muted
+        loop
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
       />
-      <svg
-        width={def.w}
-        height={def.h}
-        style={{
-          position: 'absolute',
-          left: def.slot.left,
-          top: def.slot.top,
-          overflow: 'visible',
-          pointerEvents: 'none',
-          animation: 'heroSlotBreathe 2.6s ease-in-out infinite',
-        }}
-      >
-        <path
-          d={def.clip}
-          fill="none"
-          stroke="#0052FF"
-          strokeWidth={7}
-          style={{ filter: 'blur(7px)', opacity: 0.85 }}
-        />
-        <path d={def.clip} fill="none" stroke="#4d8bff" strokeWidth={2.4} />
-      </svg>
-    </>
+      <div className="container hero__grid">
+        <div className="hero__text">
+          <h1 id="hero-title">Puzzles that move.</h1>
+          <p className="lead">Turn the loose pieces and they drop into a moving picture.</p>
+          <div className="hero__actions">
+            <button type="button" className="btn btn--primary" onClick={onStart}>
+              Start playing
+            </button>
+          </div>
+        </div>
+        <div className="hero__table">
+          <div className="hero__board" ref={boardEl} role="img" aria-label="A jigsaw of starlings over fields at sunset" />
+          {box && cut && (
+            <div className="hero__pieces" style={{ width: box.w, height: box.h }}>
+              {LOOSE.map((l, i) => {
+                const p = cut.pieces.find((q) => q.id === l.id)!;
+                const at = box.narrow ? l.narrow : l.wide;
+                const side = Math.max(p.w, p.h) * 0.74;
+                return home[i] ? null : (
+                  <button
+                    key={l.id}
+                    type="button"
+                    ref={(el) => {
+                      pieceBtns.current[i] = el;
+                    }}
+                    className="hero__piece"
+                    aria-label={`Turn piece ${i + 1}. ${turns[i]} quarter ${turns[i] === 1 ? 'turn' : 'turns'} to go`}
+                    style={{
+                      width: side,
+                      height: side,
+                      transform: `translate(${at[0] * cut.w - side / 2}px, ${at[1] * cut.h - side / 2}px)`,
+                    }}
+                    onClick={() => turn(i)}
+                    onPointerEnter={() => setFocused(i)}
+                    onPointerLeave={() => setFocused((f) => (f === i ? null : f))}
+                    onFocus={() => setFocused(i)}
+                    onBlur={() => setFocused((f) => (f === i ? null : f))}
+                  />
+                );
+              })}
+            </div>
+          )}
+          <div className={`hero__status${solved ? ' is-solved' : ''}`}>
+            <p role="status">
+              {solved ? 'Solved. Yours can have 25, 48 or 96 pieces.' : `${words[left]}. Tap to turn.`}
+            </p>
+            {solved && (
+              <button type="button" className="text-btn" onClick={breakUp}>
+                Break it up again
+              </button>
+            )}
+            <PauseButton what="the video" />
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

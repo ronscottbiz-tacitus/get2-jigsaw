@@ -1,190 +1,71 @@
 /**
- * Section 2 — "Live, moving puzzles." A row of the five Live clips. Each tile
- * plays only while it's on screen (IntersectionObserver) so we never decode all
- * five at once, and retries play() on the first page interaction in case the
- * browser withheld muted-autoplay. The still poster covers the tile until the
- * video is actually presenting frames.
+ * "Live, moving puzzles." The five clips, cut as five neighbours from one
+ * strip, so the tabs of one fit the next. Each plays only on screen; choosing
+ * one opens the picker with it selected.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { VIDEOS } from '../../content/library';
+import { cutBoard } from '../../cut/cut';
+import { PauseButton, useMotion } from '../../cut/motion';
+import { LiveVideo } from '../ui/LiveVideo';
+import { Torn } from '../ui/Torn';
 
-/** Fires the callback once, on the first real user interaction anywhere. */
-function useFirstInteraction(cb: () => void) {
-  useEffect(() => {
-    let done = false;
-    const run = () => {
-      if (done) return;
-      done = true;
-      cb();
-      for (const e of evts) window.removeEventListener(e, run);
-    };
-    const evts = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const;
-    for (const e of evts) window.addEventListener(e, run, { passive: true });
-    return () => {
-      for (const e of evts) window.removeEventListener(e, run);
-    };
-  }, [cb]);
-}
-
-function LiveTile({
-  src,
-  poster,
-  name,
-  nudge,
-  onPick,
-}: {
-  src: string;
-  poster: string;
-  name: string;
-  nudge: number;
-  onPick?: () => void;
-}) {
-  const ref = useRef<HTMLVideoElement | null>(null);
-  const [playing, setPlaying] = useState(false);
+export function LiveRow({ onPick }: { onPick: (src: string) => void }) {
+  const { moving } = useMotion();
+  const strip = useRef<HTMLUListElement>(null);
+  const [size, setSize] = useState({ w: 1312, h: 400 });
 
   useEffect(() => {
-    const v = ref.current;
-    if (!v) return;
-    // set .src imperatively; a 404 just leaves the poster showing.
-    if (v.src !== new URL(src, location.href).href) v.src = src;
-
-    const onPlaying = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
-    v.addEventListener('playing', onPlaying);
-    v.addEventListener('pause', onPause);
-
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) void v.play().catch(() => {});
-        else v.pause();
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(v);
-
-    return () => {
-      io.disconnect();
-      v.removeEventListener('playing', onPlaying);
-      v.removeEventListener('pause', onPause);
+    const el = strip.current;
+    if (!el) return;
+    const measure = () => {
+      const first = el.firstElementChild as HTMLElement | null;
+      if (first?.offsetWidth) setSize({ w: first.offsetWidth * VIDEOS.length, h: first.offsetWidth * 1.42 });
     };
-  }, [src]);
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
 
-  // retry when the page first gets a gesture (covers withheld autoplay)
-  useEffect(() => {
-    if (nudge === 0) return;
-    const v = ref.current;
-    if (v && isInView(v)) void v.play().catch(() => {});
-  }, [nudge]);
+  const cut = useMemo(() => cutBoard(1, VIDEOS.length, size.w, size.h, 12, { outer: { top: 'any', bottom: 'in' } }), [size]);
+  const cell = size.w / VIDEOS.length;
 
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      aria-label={`Play ${name}`}
-      style={{
-        position: 'relative',
-        display: 'block',
-        width: '100%',
-        padding: 0,
-        border: 0,
-        cursor: onPick ? 'pointer' : 'default',
-        aspectRatio: '3 / 4',
-        borderRadius: 10,
-        overflow: 'hidden',
-        background: `#0a0a0a url('${poster}') center / cover no-repeat`,
-      }}
-    >
-      <video
-        ref={ref}
-        muted
-        loop
-        playsInline
-        autoPlay
-        preload="metadata"
-        style={{
-          position: 'absolute',
-          inset: 0,
-          width: '100%',
-          height: '100%',
-          objectFit: 'cover',
-          opacity: playing ? 1 : 0,
-          transition: 'opacity .4s ease',
-        }}
-      />
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          padding: '16px 14px',
-          background: 'linear-gradient(0deg,rgba(0,0,0,.75),transparent)',
-          fontSize: 13,
-          letterSpacing: '.06em',
-          textTransform: 'uppercase',
-          fontWeight: 600,
-          color: '#fff',
-        }}
-      >
-        {name}
+    <section className="live" aria-labelledby="live-title">
+      <Torn seed={29} sides="both" depth={22} className="torn__face--night" />
+      <div className="container live__head">
+        <h2 id="live-title">Live, moving puzzles.</h2>
+        <p className="lead">Five looping clips. The footage keeps running in every piece while you solve it.</p>
       </div>
-    </button>
-  );
-}
-
-function isInView(el: Element) {
-  const r = el.getBoundingClientRect();
-  return r.bottom > 0 && r.top < window.innerHeight;
-}
-
-export function LiveRow({ onPick }: { onPick?: (src: string) => void }) {
-  const [nudge, setNudge] = useState(0);
-  useFirstInteraction(() => setNudge((n) => n + 1));
-
-  return (
-    <section
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '80px max(24px, env(safe-area-inset-right, 0px)) 80px max(24px, env(safe-area-inset-left, 0px))',
-        gap: 48,
-      }}
-    >
-      <div
-        className="font-display"
-        style={{
-          fontWeight: 700,
-          fontSize: 'clamp(28px,4vw,44px)',
-          textAlign: 'center',
-          marginBottom: 8,
-        }}
-      >
-        Live, moving puzzles.
+      <div className="live__rail">
+        <ul ref={strip} className="live__strip">
+          {VIDEOS.map((v, i) => {
+            const p = cut.pieces[i];
+            return (
+              <li key={v.key}>
+                <button type="button" onClick={() => onPick(v.src)} aria-label={`Play ${v.name}`} style={{ paddingTop: size.h }}>
+                  <span
+                    className="live__piece"
+                    style={{
+                      left: p.x - i * cell,
+                      top: p.y,
+                      width: p.w,
+                      height: p.h,
+                      clipPath: `path('${p.d}')`,
+                    }}
+                  >
+                    <LiveVideo src={v.src} poster={v.poster} paused={!moving} />
+                  </span>
+                  <span className="live__name">{v.name}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-          gap: 14,
-          width: '100%',
-          maxWidth: 1400,
-          padding: '0 clamp(0px, 6vw, 40px)',
-          boxSizing: 'border-box',
-        }}
-      >
-        {VIDEOS.map((v) => (
-          <LiveTile
-            key={v.key}
-            src={v.src}
-            poster={v.poster}
-            name={v.name}
-            nudge={nudge}
-            onPick={onPick ? () => onPick(v.src) : undefined}
-          />
-        ))}
+      <div className="container live__foot">
+        <PauseButton what="the clips" />
       </div>
     </section>
   );

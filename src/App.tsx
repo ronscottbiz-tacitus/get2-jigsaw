@@ -40,7 +40,7 @@ function resumeInfoFrom(saved: SavedProgress | null): ResumeInfo | null {
   const placed = saved.pieces.filter((p) => p.solved).length;
   return {
     title: labelForSrc(saved.contentType, isVideo ? saved.videoSrc : saved.imageSrc),
-    summary: `${DIFF[saved.difficulty]} · ${placed}/${n} placed · ${fmt(saved.elapsedSec)}`,
+    summary: `${DIFF[saved.difficulty]}, ${placed} of ${n} placed, ${fmt(saved.elapsedSec)} so far`,
     thumb: isVideo
       ? videoBySrc(saved.videoSrc)?.poster ?? ''
       : imageBySrc(saved.imageSrc)?.thumb ?? saved.imageSrc,

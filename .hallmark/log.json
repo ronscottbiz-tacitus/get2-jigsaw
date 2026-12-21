@@ -1,0 +1,30 @@
+[
+ {
+  "shape": "Narrative Workflow",
+  "theme": "hum",
+  "axes": "light/rounded-sans/chromatic-yellow",
+  "hero": "Stage",
+  "nav": "edge-aligned",
+  "footer": "mast",
+  "imagery": "the product",
+  "photos": [],
+  "entry": "fc68fa",
+  "fingerprint": "cardboard table, live cut puzzle",
+  "sections": [
+   "Hero",
+   "Switcher",
+   "Strip",
+   "Index",
+   "Calculator",
+   "Close",
+   "Footer"
+  ],
+  "signature": "a live puzzle in the hero whose loose pieces you turn home",
+  "waived": [
+   "39b"
+  ],
+  "prompt": "Jigsaw puzzle game where pictures move",
+  "date": "2026-12-14",
+  "mode": "build"
+ }
+]
