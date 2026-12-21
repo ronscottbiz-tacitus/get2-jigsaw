@@ -38,6 +38,10 @@
 .pill[aria-pressed="true"], .pill[aria-selected="true"], .pill[aria-checked="true"] { background: var(--color-ink); color: var(--color-paper); box-shadow: none; }
 .pill:disabled { opacity: 0.55; cursor: not-allowed; }
 
+/* The product wordmark, set like Get2Share's: one word, wide and heavy, Get2 in blue. */
+.wordmark { display: inline-block; font-family: var(--font-display); font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1; color: var(--color-ink); white-space: nowrap; }
+.wordmark__get2 { color: var(--color-accent); }
+
 /* The Get2 mark is white artwork; used as a mask it takes the page's ink. */
 .mark {
   display: block; width: 104px; aspect-ratio: 600 / 346; background: currentColor;

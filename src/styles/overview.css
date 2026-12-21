@@ -7,7 +7,7 @@
 .topbar .torn { bottom: -12px; }
 .topbar .container { position: relative; height: 100%; display: flex; align-items: center; justify-content: space-between; }
 .topbar a { color: var(--color-ink); display: flex; align-items: center; min-height: 44px; }
-.topbar .mark { width: 100px; }
+.topbar .wordmark { font-size: 1.5rem; }
 
 /* hero: the table fills the screen under the bar */
 .hero { position: relative; display: grid; align-items: center; min-height: min(calc(100dvh - 76px), 900px); padding-block: var(--space-xl) var(--space-2xl); }
@@ -112,13 +112,11 @@
 .close__board { margin: 0; }
 .close__board img { width: 100%; height: auto; border-radius: var(--radius-card); box-shadow: var(--shadow-lift); }
 
-.foot { position: relative; isolation: isolate; padding-block: var(--space-3xl) var(--space-xl); }
-.foot__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-md); }
-/* the lockup, after Get2 Studio's: the Get2 mark in blue, the product name in white, set wide */
-.foot__name { display: flex; align-items: flex-end; gap: 0.12em; margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 6vw, 5.5rem); font-weight: 800; font-stretch: var(--display-stretch); line-height: 0.9; letter-spacing: -0.02em; }
-.foot__mark { width: auto; height: 1.15em; color: var(--color-accent); margin-bottom: -0.02em; }
-.foot a { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-lg); font-weight: 600; color: var(--color-accent-2); }
-.foot a:hover { color: var(--color-blue-deep); }
+.foot { padding-block: var(--space-3xl) var(--space-xl); }
+.foot__row { display: flex; justify-content: center; }
+.foot__line { margin: 0; color: var(--color-muted); font-size: var(--text-sm); text-align: center; }
+.foot a { color: var(--color-ink-2); }
+.foot a:hover { color: var(--color-ink); }
 
 @media (max-width: 60rem) {
   .turn__grid, .live__head, .wager__grid, .close__grid { grid-template-columns: minmax(0, 1fr); }

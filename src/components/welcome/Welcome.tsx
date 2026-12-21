@@ -6,6 +6,7 @@
  */
 import { MotionProvider } from '../../cut/motion';
 import { Torn } from '../ui/Torn';
+import { Wordmark } from '../ui/Wordmark';
 import { CuratedGrid } from './CuratedGrid';
 import { Hero } from './Hero';
 import { LiveRow } from './LiveRow';
@@ -29,9 +30,7 @@ export function Welcome({ onStart, onPick }: Props) {
         <header className="topbar">
           <Torn seed={11} sides="bottom" depth={10} className="" />
           <div className="container">
-            <a href="https://get2.one" target="_blank" rel="noopener noreferrer" aria-label="Get2, the studio behind this puzzle">
-              <span className="mark" />
-            </a>
+            <Wordmark />
             <button type="button" className="btn" onClick={onStart}>
               Start playing
             </button>
@@ -46,15 +45,14 @@ export function Welcome({ onStart, onPick }: Props) {
           <Pricing onStart={onStart} />
         </main>
         <footer className="foot">
-          <Torn seed={71} sides="top" depth={18} className="torn__face--kraft" />
           <div className="container foot__row">
-            <p className="foot__name">
-              <span className="mark foot__mark" role="img" aria-label="Get2" />
-              <span>Puzzle</span>
+            <p className="foot__line">
+              A{' '}
+              <a href="https://get2.one" target="_blank" rel="noopener noreferrer">
+                Get2
+              </a>{' '}
+              product, puzzle.get2.one
             </p>
-            <a href="https://get2.one" target="_blank" rel="noopener noreferrer">
-              Made by Get2
-            </a>
           </div>
         </footer>
       </div>

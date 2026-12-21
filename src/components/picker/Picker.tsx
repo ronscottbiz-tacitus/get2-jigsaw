@@ -37,6 +37,7 @@ import {
 } from '../../game/persistence';
 import { LiveVideo } from '../ui/LiveVideo';
 import { Torn } from '../ui/Torn';
+import { Wordmark } from '../ui/Wordmark';
 import { CutPreview } from './CutPreview';
 
 export interface ResumeInfo {
@@ -224,7 +225,7 @@ export function Picker({ initial, resume, onResume, onStart, onOverview }: Props
         <Torn seed={11} sides="bottom" depth={10} className="" />
         <div className="container">
           <button type="button" className="picker__home" onClick={onOverview} aria-label="About Get2Puzzle">
-            <span className="mark" />
+            <Wordmark />
           </button>
           <div className="picker__aside">
             {balance !== 0 && (
