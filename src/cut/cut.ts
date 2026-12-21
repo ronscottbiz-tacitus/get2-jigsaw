@@ -5,6 +5,9 @@
  * A classic tab (narrow neck, round head), seeded, so a given cut always
  * comes out the same and a loose piece can be placed by design.
  */
+import { tabPoints, tabPath, type Tab } from '../game/geometry';
+
+type Pt = { x: number; y: number };
 
 export interface CutPiece {
   id: string;
@@ -35,71 +38,6 @@ export function seeded(seed: number): () => number {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
-}
-
-/** One cut between two corners: a classic jigsaw tab with a narrow neck and a round head. */
-interface Tab {
-  /** +1 bulges to the left of the canonical direction, -1 to the right. */
-  dir: 1 | -1;
-  /** Head size, as a share of the piece's short side. */
-  t: number;
-  /** Small offsets that keep every tab a little different. */
-  a: number;
-  b: number;
-  c: number;
-  d: number;
-  e: number;
-}
-
-type Pt = { x: number; y: number };
-
-/**
- * The ten points of one tab edge, traced from P0 to P1 (the canonical
- * direction). Shape after the well-known jigsaw generator by Draradech: three
- * cubic Béziers, shoulder, neck, head. `unit` is the piece's short side, so a
- * tab is the same size on a long edge as on a short one.
- */
-function tabPoints(P0: Pt, P1: Pt, tab: Tab, unit: number): Pt[] {
-  const dx = P1.x - P0.x;
-  const dy = P1.y - P0.y;
-  const L = Math.hypot(dx, dy);
-  const ux = dx / L;
-  const uy = dy / L;
-  // normal to the left of the direction of travel
-  const nx = uy * tab.dir;
-  const ny = -ux * tab.dir;
-  const k = unit / L; // head size and offsets scale with the short side
-  const t = tab.t * k;
-  const { a, b, c, d, e } = { a: tab.a * k, b: tab.b * k, c: tab.c * k, d: tab.d * k, e: tab.e * k };
-  const P = (along: number, across: number): Pt => ({
-    x: P0.x + ux * along * L + nx * across * L,
-    y: P0.y + uy * along * L + ny * across * L,
-  });
-  return [
-    P(0, 0),
-    P(0.2, a),
-    P(0.5 + b + d, -t + c),
-    P(0.5 - t + b, t + c),
-    P(0.5 - 2 * t + b - d, 3 * t + c),
-    P(0.5 + 2 * t + b - d, 3 * t + c),
-    P(0.5 + t + b, t + c),
-    P(0.5 + b + d, -t + c),
-    P(0.8, e),
-    P(1, 0),
-  ];
-}
-
-const f2 = (n: number) => n.toFixed(2);
-
-/** Path commands (after the start point) for a tab, forwards or reversed. */
-function tabPath(pts: Pt[], reverse: boolean): string {
-  const q = reverse ? [...pts].reverse() : pts;
-  const xy = (p: Pt) => `${f2(p.x)} ${f2(p.y)}`;
-  return (
-    ` C ${xy(q[1])} ${xy(q[2])} ${xy(q[3])}` +
-    ` C ${xy(q[4])} ${xy(q[5])} ${xy(q[6])}` +
-    ` C ${xy(q[7])} ${xy(q[8])} ${xy(q[9])}`
-  );
 }
 
 export interface CutOptions {
