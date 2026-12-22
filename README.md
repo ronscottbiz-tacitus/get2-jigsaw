@@ -14,7 +14,7 @@ faithful port of that prototype's logic.
 - **Vite 6** + **React 18** + **TypeScript** (strict)
 - No game framework — the puzzle is an imperative class component driving DOM
   clip-paths (Classic) or a single `<canvas>` (Live).
-- Persistence: `localStorage` only. No accounts, no backend, no sync (by design).
+- Game persistence: `localStorage` only. No accounts, no backend, no sync (by design).
 
 ## Run
 
@@ -48,10 +48,20 @@ path as the others.
 Node ≥ 20 (developed on 22.23.2). If `node` isn't on your PATH but was
 installed to `~/.local/node`, that's wired into `~/.zshenv`.
 
+## Analytics
+
+- **PostHog** (`src/analytics.ts`) reports to the shared Get2 project, with
+  `app: get2-jigsaw` on every event. Events: `picker_opened`, `puzzle_started`,
+  `puzzle_resumed`, `puzzle_solved`, `hint_used`, plus page views. The token
+  lives in `.env.production`; dev, tests, localhost and Vercel previews send
+  nothing.
+- **Vercel Web Analytics** is the `<Analytics />` component in `src/main.tsx`.
+
 ## Layout
 
 ```
 src/
+  analytics.ts                PostHog setup and the events we send
   App.tsx                     first-launch overview  ↔  game switch
   game/
     constants.ts              stage/board geometry, presets, brand tokens

@@ -8,7 +8,8 @@
  */
 import { createRef } from 'react';
 import { render, fireEvent, waitFor, screen, act } from '@testing-library/react';
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import * as analytics from '../analytics';
 import { JigsawGame } from './JigsawGame';
 import {
   BEST_TIMES_KEY,
@@ -105,6 +106,7 @@ async function expectWinCard(elapsedRecorded = true) {
 
 describe('drag-to-snap solve playthrough — Easy · 25 pieces', () => {
   it('drags every piece home, no gaps, win card + best time', async () => {
+    const track = vi.spyOn(analytics, 'track');
     const { view, game } = await mountAndScatter({ difficulty: 'easy', pieceCount: 25 });
 
     const scattered = game.state.pieces.filter(
@@ -127,6 +129,23 @@ describe('drag-to-snap solve playthrough — Easy · 25 pieces', () => {
       expect(p.rotation).toBe(0);
     }
     await expectWinCard();
+
+    // pull one piece out and put it back: still one solve in the numbers
+    const last = game.state.pieces[0];
+    fireEvent.doubleClick(
+      view.container.querySelector<HTMLElement>(`[data-piece-id="${last.id}"]`)!,
+    );
+    const loose = game.state.pieces.find((p) => p.id === last.id)!;
+    expect(loose.solved).toBe(false);
+    dragPieceTo(view.container, loose, loose.homeLeft, loose.homeTop);
+    expect(game.state.solvedCount).toBe(25);
+
+    const puzzle = { puzzle: 'mountain-valley', mode: 'classic', difficulty: 'easy', piece_count: 25 };
+    expect(track.mock.calls).toEqual([
+      ['puzzle_started', { ...puzzle, wager: false }],
+      ['puzzle_solved', { ...puzzle, wager: false, duration_sec: expect.any(Number) }],
+    ]);
+    track.mockRestore();
   }, 30_000);
 });
 
