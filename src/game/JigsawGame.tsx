@@ -48,6 +48,7 @@ import {
   tryConnectAndSnap,
 } from './snap';
 import { sound } from './sound';
+import { puzzleProps, track } from '../analytics';
 import {
   bestTimesFor,
   clearProgress,
@@ -181,6 +182,9 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
   private lastDownId: string | null = null;
   private lastDownTime = 0;
   private wonHandled = false;
+  /** Pulling a piece back out of a solved puzzle re-arms the win, but it's
+   * still the same solve for analytics. */
+  private solveTracked = false;
   /** Canvas colours, resolved from the stylesheet's tokens on first paint. */
   private ink?: Ink;
   /** The results were closed, so the strip below offers the way on. */
@@ -428,6 +432,14 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     clearProgress();
     recordBestTime(this.state, this.state.elapsedSec);
     sound.winChime();
+    if (!this.solveTracked) {
+      this.solveTracked = true;
+      track('puzzle_solved', {
+        ...puzzleProps(this.state),
+        duration_sec: this.state.elapsedSec,
+        wager: this.state.wagerActive,
+      });
+    }
 
  // settle the wager, if one was in play for this round
     this.lastRoundWager = this.state.wagerActive;
@@ -463,8 +475,10 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
     }
     this.pathCache = {};
     this.wonHandled = false;
+    this.solveTracked = false;
     this.resultsClosed = false;
     this.computeDerivedDims(saved.rows, saved.cols);
+    track('puzzle_resumed', puzzleProps(saved));
     this.setState({
       layout: layoutFor(saved.layoutKind),
       pieces: saved.pieces,
@@ -757,6 +771,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
   private newGame = (rows: number, cols: number, difficulty: Difficulty) => {
     this.pathCache = {};
     this.wonHandled = false;
+    this.solveTracked = false;
     this.resultsClosed = false;
     clearTimeout(this.statsTO);
     clearTimeout(this.introFallbackTO);
@@ -826,6 +841,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
       return;
     }
     this.setState({ introPhase: 'breaking', introPulse: false });
+    track('puzzle_started', { ...puzzleProps(this.state), wager: this.state.wagerActive });
     const ease = (t: number) => 1 - Math.pow(1 - t, 3);
     const totalDuration = basePieces.reduce(
       (m, p) => Math.max(m, p.staggerDelay + p.animDur),
@@ -1202,6 +1218,7 @@ export class JigsawGame extends Component<JigsawGameProps, JigsawGameState> {
       selectedId: pick.id,
       hintsRemaining: s.hintsRemaining - 1,
     }));
+    track('hint_used', puzzleProps(this.state));
     clearTimeout(this.hintTO);
     this.hintTO = window.setTimeout(
       () => this.setState({ hintPieceId: null }),

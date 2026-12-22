@@ -7,6 +7,7 @@
  *  - game: the puzzle itself. Remounted (fresh `key`) for every new round.
  */
 import { useCallback, useMemo, useState } from 'react';
+import { track } from './analytics';
 import { JigsawGame } from './game/JigsawGame';
 import { Welcome } from './components/welcome/Welcome';
 import { Picker, type ResumeInfo } from './components/picker/Picker';
@@ -87,8 +88,14 @@ export default function App() {
   if (view.name === 'welcome') {
     return (
       <Welcome
-        onStart={() => toPicker()}
-        onPick={(contentType, src) => toPicker({ contentType, src })}
+        onStart={() => {
+          track('picker_opened', { from: 'start_button' });
+          toPicker();
+        }}
+        onPick={(contentType, src) => {
+          track('picker_opened', { from: 'puzzle_tile' });
+          toPicker({ contentType, src });
+        }}
       />
     );
   }
